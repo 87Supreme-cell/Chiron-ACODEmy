@@ -95,6 +95,7 @@ When this repository is pointed at Codex, Codex should first read:
 2. `docs/OPERATING_CHARTER.md`
 3. `docs/CODEX_REPO_SETUP.md`
 4. `docs/DESIGN_DIRECTION.md`
-5. the active work order or governance request
+5. `docs/SYMBROOK_DESIGN_SYSTEM.md`
+6. the active work order or governance request
 
 If those documents conflict, follow the priority order in `docs/OPERATING_CHARTER.md`.
