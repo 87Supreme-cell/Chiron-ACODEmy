@@ -5,9 +5,9 @@
 
 ## 1. Product Feel
 
-Chiron-ACODEmy should feel like a private learning command center: calm, capable, focused, and built for repeated daily use. It is not a marketing site and should not open with a hero page. The first screen should be the working application.
+Chiron-ACODEmy should feel like private SaaS software for a student to interact with daily: calm, capable, focused, and built for repeated use. It is not a marketing site and should not open with a hero page. The first screen should be the working application.
 
-The app should feel more like a professional cockpit for self-education than a school-themed course portal. It should make the operator feel oriented: what am I learning, what sources do I trust, what do I know, what should I do next, and what can the assistant help me reason through?
+The app should feel more like a polished student productivity platform than a school-themed course portal. It should make the operator feel oriented: what am I learning, what sources do I trust, what do I know, what should I do next, and what can the assistant help me reason through?
 
 ## 2. First MVP Layout
 
@@ -34,6 +34,7 @@ Use a restrained professional style:
 
 - compact but not cramped
 - clean hierarchy for scanning
+- SaaS-quality polish suitable for daily student use
 - clear status language
 - strong empty states
 - visible progress and evidence
@@ -92,6 +93,7 @@ For WO-0001, the assistant may be provider-ready or mocked if API/provider setup
 WO-0001 UI is acceptable when:
 
 - the first screen is a usable app workspace
+- the product feels like daily-use SaaS software for a student, not a static prototype
 - the primary views are reachable from persistent navigation
 - the UI communicates learning progress, knowledge sources, and assistant context
 - local data can be created, edited, deleted, and persistently displayed
