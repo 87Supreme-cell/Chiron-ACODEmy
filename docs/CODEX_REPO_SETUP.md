@@ -18,6 +18,7 @@ Codex-facing files to add:
 - `docs/OPERATING_CHARTER.md`
 - `docs/CODEX_REPO_SETUP.md`
 - `docs/DESIGN_DIRECTION.md`
+- `docs/SYMBROOK_DESIGN_SYSTEM.md`
 - `docs/templates/WORK_ORDER_TEMPLATE.md`
 - `docs/templates/CHANGE_ORDER_TEMPLATE.md`
 - `docs/templates/COMPLETION_REPORT_TEMPLATE.md`
@@ -75,15 +76,15 @@ When the repository is opened in Codex:
 1. Ask Codex to read `AGENTS.md`.
 2. Ask Codex to read `docs/OPERATING_CHARTER.md`.
 3. Ask Codex to read `docs/DESIGN_DIRECTION.md`.
-4. Ask Codex to read `docs/work-orders/WO-0001.md`.
-5. Ask Codex to summarize the approved governance rules and WO-0001 scope.
-6. Confirm the installer target if Codex asks.
+4. Ask Codex to read `docs/SYMBROOK_DESIGN_SYSTEM.md`.
+5. Ask Codex to read `docs/work-orders/WO-0001.md`.
+6. Ask Codex to summarize the approved governance rules and WO-0001 scope.
 7. Begin WO-0001 implementation.
 
 Suggested opening prompt:
 
 ```text
-Read AGENTS.md, docs/OPERATING_CHARTER.md, docs/DESIGN_DIRECTION.md, and docs/work-orders/WO-0001.md first. We are in the Chiron-ACODEmy repo. Begin WO-0001 unless a required decision is truly blocked. If you need an installer target, use macOS .dmg for today's deliverable unless I say otherwise. Build the Electron MVP, verify it, produce a completion report, and ask permission before pushing.
+Read AGENTS.md, docs/OPERATING_CHARTER.md, docs/DESIGN_DIRECTION.md, docs/SYMBROOK_DESIGN_SYSTEM.md, and docs/work-orders/WO-0001.md first. We are in the Chiron-ACODEmy repo. Begin WO-0001 unless a required decision is truly blocked. If you need an installer target, use macOS .dmg for today's deliverable unless I say otherwise. Build the Electron MVP, verify it, produce a completion report, and ask permission before pushing.
 ```
 
 ## 6. Connector Readiness
@@ -111,6 +112,7 @@ The repo is ready to point at Codex when:
 - templates exist under `docs/templates/`.
 - WO-0001 exists under `docs/work-orders/`.
 - design direction exists under `docs/DESIGN_DIRECTION.md`.
+- Symbrook design-system context exists under `docs/SYMBROOK_DESIGN_SYSTEM.md`.
 - unresolved governance values are either approved or clearly marked as pending.
 - the operator has approved adding the governance package to GitHub.
 - Codex has access to the repo through GitHub connector or an authenticated local checkout.
