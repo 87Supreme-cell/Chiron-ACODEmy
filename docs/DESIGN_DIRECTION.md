@@ -3,11 +3,17 @@
 **Status:** Draft for WO-0001  
 **Purpose:** Give Codex enough visual and UX direction to build the first usable Chiron-ACODEmy MVP without drifting into a generic dashboard.
 
+Related brand context:
+
+- `docs/SYMBROOK_DESIGN_SYSTEM.md`
+
 ## 1. Product Feel
 
 Chiron-ACODEmy should feel like private SaaS software for a student to interact with daily: calm, capable, focused, and built for repeated use. It is not a marketing site and should not open with a hero page. The first screen should be the working application.
 
 The app should feel more like a polished student productivity platform than a school-themed course portal. It should make the operator feel oriented: what am I learning, what sources do I trust, what do I know, what should I do next, and what can the assistant help me reason through?
+
+The visual system should adapt Symbrook Strategies' premium, mission-oriented brand language for a student learning product. It should feel disciplined and high-trust without becoming a military-themed interface.
 
 ## 2. First MVP Layout
 
@@ -43,13 +49,14 @@ Use a restrained professional style:
 - no generic purple-gradient AI dashboard
 - no decorative blobs, orbs, or visual filler
 
-Suggested visual direction:
+Required visual direction:
 
-- base: warm off-white or quiet graphite, depending on implementation speed
-- accents: one confident learning/progress color plus neutral evidence/status colors
-- typography: readable product UI type, with one distinct display treatment for app identity if practical
+- base: dark-first Symbrook surface system, led by near-black `#0a0a0c`
+- accents: crimson `#df2531` for primary action and active state; gold `#d4a950` and copper `#b4703c` for progress, evidence, and premium highlights
+- typography: Saira-style readable UI/body type, Orbitron-style uppercase display/navigation accents, Turret Road-style numeric/stat treatment
 - cards: limited to repeated items, summaries, and records
 - navigation: persistent and predictable
+- tone: confident, direct, plain spoken, no emoji
 
 ## 4. Reference-Informed Patterns
 
