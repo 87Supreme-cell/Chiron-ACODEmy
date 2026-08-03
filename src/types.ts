@@ -50,6 +50,9 @@ export interface AppSettings {
 }
 export interface AppData {
   version: number
+  workspaceMode: 'personal' | 'demo'
+  onboardingCompleted: boolean
+  walkthroughDismissed: boolean
   profile: Profile | null
   learningPaths: LearningPath[]
   sources: Source[]
@@ -92,6 +95,13 @@ export interface ExternalOperationResult {
   openedAt?: string
   files?: ExternalFileReference[]
   bundle?: ExternalWorkBundle
+}
+
+export interface WorkspaceResetResult {
+  ok: boolean
+  data?: AppData
+  message?: string
+  errorCode?: string
 }
 
 export interface ExternalWorkBundle {

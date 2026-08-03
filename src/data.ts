@@ -1,7 +1,10 @@
-import type { AppData, ExternalOperationResult, ExternalWorkBundle, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus } from './types'
+import type { AppData, ExternalOperationResult, ExternalWorkBundle, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus, WorkspaceResetResult } from './types'
 
 export const createEmptyData = (): AppData => ({
-  version: 2,
+  version: 3,
+  workspaceMode: 'personal',
+  onboardingCompleted: false,
+  walkthroughDismissed: false,
   profile: null,
   learningPaths: [],
   sources: [],
@@ -34,6 +37,11 @@ export const workspaceRepository = {
     const next = { ...data, updatedAt: new Date().toISOString() }
     localStorage.setItem(BROWSER_STORAGE_KEY, JSON.stringify(next))
     return next
+  },
+  async reset(): Promise<WorkspaceResetResult> {
+    if (window.chiron) return window.chiron.resetWorkspace()
+    localStorage.removeItem(BROWSER_STORAGE_KEY)
+    return { ok: true, data: createEmptyData() }
   },
   async meta() {
     if (window.chiron) return window.chiron.getAppMeta()

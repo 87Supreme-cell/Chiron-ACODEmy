@@ -33,6 +33,11 @@ function trustedHandler(handler) {
 function registerIpc() {
   ipcMain.handle('workspace:load', trustedHandler(() => store.load()))
   ipcMain.handle('workspace:save', trustedHandler((data) => store.save(data)))
+  ipcMain.handle('workspace:reset', trustedHandler(async () => {
+    const removed = await provider.deleteKey()
+    if (!removed.ok) return { ok: false, errorCode: removed.errorCode || 'key_delete_failed', message: 'Reset stopped because the encrypted provider key could not be removed.' }
+    return { ok: true, data: store.reset(), message: 'Local workspace and provider key were reset.' }
+  }))
   ipcMain.handle('app:meta', trustedHandler(() => ({
     version: app.getVersion(),
     dataPath: path.join(app.getPath('userData'), 'workspace.json'),

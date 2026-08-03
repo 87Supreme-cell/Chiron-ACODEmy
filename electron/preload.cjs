@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron')
 contextBridge.exposeInMainWorld('chiron', Object.freeze({
   loadWorkspace: () => ipcRenderer.invoke('workspace:load'),
   saveWorkspace: (data) => ipcRenderer.invoke('workspace:save', data),
+  resetWorkspace: () => ipcRenderer.invoke('workspace:reset'),
   getAppMeta: () => ipcRenderer.invoke('app:meta'),
   getProviderStatus: () => ipcRenderer.invoke('provider:status'),
   saveProviderKey: (key) => ipcRenderer.invoke('provider:save-key', key),

@@ -1,12 +1,13 @@
 /// <reference types="vite/client" />
 
-import type { AppData, AppMeta, ExternalOperationResult, ExternalWorkBundle, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus } from './types'
+import type { AppData, AppMeta, ExternalOperationResult, ExternalWorkBundle, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus, WorkspaceResetResult } from './types'
 
 declare global {
   interface Window {
     chiron?: {
       loadWorkspace: () => Promise<AppData>
       saveWorkspace: (data: AppData) => Promise<AppData>
+      resetWorkspace: () => Promise<WorkspaceResetResult>
       getAppMeta: () => Promise<AppMeta>
       getProviderStatus: () => Promise<ProviderStatus>
       saveProviderKey: (key: string) => Promise<ProviderCompletionResult>

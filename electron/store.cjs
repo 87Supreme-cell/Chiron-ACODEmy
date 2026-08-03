@@ -2,13 +2,16 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { normalizeExternalBundle } = require('./external.cjs')
 
-const DATA_VERSION = 2
+const DATA_VERSION = 3
 const MAX_DATA_BYTES = 2 * 1024 * 1024
 const COLLECTIONS = ['learningPaths', 'sources', 'notes', 'certifications', 'assistantMessages']
 
 function createDefaultData() {
   return {
     version: DATA_VERSION,
+    workspaceMode: 'personal',
+    onboardingCompleted: false,
+    walkthroughDismissed: false,
     profile: null,
     learningPaths: [],
     sources: [],
@@ -59,6 +62,10 @@ function normalizeData(candidate) {
     }
     if (!normalized.profile.id || !normalized.profile.name) normalized.profile = null
   }
+  normalized.workspaceMode = candidate.workspaceMode === 'demo' ? 'demo' : 'personal'
+  const hasLegacyProfile = Boolean(normalized.profile)
+  normalized.onboardingCompleted = typeof candidate.onboardingCompleted === 'boolean' ? candidate.onboardingCompleted : hasLegacyProfile
+  normalized.walkthroughDismissed = candidate.walkthroughDismissed === true
 
   for (const key of COLLECTIONS) {
     normalized[key] = Array.isArray(candidate[key])
@@ -112,6 +119,9 @@ function createJsonStore(filePath) {
       fs.writeFileSync(temporaryPath, serialized, { encoding: 'utf8', mode: 0o600 })
       fs.renameSync(temporaryPath, filePath)
       return normalized
+    },
+    reset() {
+      return this.save(createDefaultData())
     },
   }
 }

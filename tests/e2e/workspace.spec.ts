@@ -26,6 +26,7 @@ test('core records and assistant persist across an Electron restart', async () =
   let app = await launch()
   let page = await app.firstWindow()
   observe(page)
+  await page.getByRole('button', { name: 'Set up my workspace' }).click()
   await page.getByLabel('Your name').fill('Alex Student')
   await page.getByLabel('Current focus').fill('Secure desktop systems')
   await page.getByRole('button', { name: 'Create local workspace' }).click()

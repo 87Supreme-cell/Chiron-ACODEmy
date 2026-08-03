@@ -114,7 +114,7 @@ components:
 
 **Creative North Star: "The Evidence Operations Desk"**
 
-Chiron-ACODEmy is an operate-mode studio control surface for one student. Near-black graphite planes, hairline seams, compact records, and locally bundled Symbrook type make the workspace feel private, disciplined, and built for repeated use. The interface presents learning activity as an evidence trail that should always resolve into a grounded next action.
+Chiron-ACODEmy is an operate-mode studio control surface for one student. Near-black graphite planes, hairline seams, compact records, and locally bundled Symbrook type make the workspace feel private, disciplined, and built for repeated use. The interface presents learning activity as an evidence trail that should always resolve into a grounded next action. First run extends that same desk into a guided handoff from mission to capture to evidence; it does not introduce a separate setup-wizard world.
 
 Expression stays measured: crimson marks action and active state, while gold and copper identify focus, provenance, progress, and skill evidence. Structure carries most of the hierarchy; cards are reserved for repeated records or contained tools. The system explicitly rejects generic stat-card dashboards, purple-gradient AI styling, decorative blobs, and school-portal theatrics.
 
@@ -122,6 +122,7 @@ Expression stays measured: crimson marks action and active state, while gold and
 
 - Dark graphite shell divided by precise hairline seams.
 - Dense, calm record views with one obvious next action.
+- A guided learning-desk handoff that previews the working system before entry.
 - Crimson action balanced by sparse gold and copper evidence cues.
 - An embedded, evidence-aware assistant that belongs to the workspace.
 - Local fonts and restrained motion for a dependable offline product.
@@ -173,7 +174,7 @@ The palette is a warm near-black neutral stack with one urgent action voice and 
 
 ### Hierarchy
 
-- **Display:** Used only in the local profile/authentication statement; tight, large, and human rather than ornamental.
+- **Display:** Used only for the large first-run learning statement and other rare identity moments; tight, large, and human rather than ornamental.
 - **Headline:** Daily greeting and major empty-state moments.
 - **Title:** Uppercase workspace titles and brand marks.
 - **Body:** Explanations, records, forms, and assistant messages; compact sizes rely on generous line height.
@@ -190,6 +191,8 @@ The desktop shell is a full-height three-part workspace: a fixed 216px navigatio
 
 External Work extends this layout with the **Return Queue**: a travel-document and gate-board-inspired ledger where uncaptured browser handoffs remain visually stable and actionable above the learning-site directory. Open/captured status, destination identity, related path, and the next action survive responsive collapse. Captured sessions form a quieter evidence ledger beneath the directory instead of becoming another dashboard-card grid.
 
+First run uses the **Learning Desk Handoff** composition: a full-height story plane explains Mission → Capture → Evidence, while a raised decision plane pairs the demo/personal choice with a deliberately non-interactive miniature of the populated desk. The two principal planes remain side by side through compact laptop widths; at 1040px their internal spacing and type contract, and at 760px the story, choice, and preview stack into one readable flow. Inside the active workspace, the four-step Start Here route is a ruled horizontal sequence on desktop and a compact vertical sequence on small screens.
+
 Spacing follows the bundled 4px rhythm, with 24–32px page gutters and compact 5–18px internal gaps. At 1220px the assistant narrows to 310px, the navigation rail to 200px, and page padding to 26px. At 1040px navigation becomes a 230px off-canvas drawer and the assistant rail is removed; the dedicated Assistant view remains the access path. At 760px the header contracts to 70px, primary button text hides where icons remain, multi-column content stacks, search spans the canvas, record metadata wraps, and forms become single-column. The 320px minimum width remains usable.
 
 **The Workspace First Rule.** Preserve persistent orientation and a visible primary add action before adding secondary summaries.
@@ -204,12 +207,13 @@ The system is flat by default. Page, navigation, workspace, and assistant planes
 - **Record Lift:** A faint broad shadow on note cards and the next-action feature.
 - **Floating Menu:** A deeper shadow for quick-add menus above the shell.
 - **Modal Authority:** The strongest shadow, paired with a blurred dark scrim for editor and confirmation dialogs.
+- **Desk Preview Lift:** A broad dark shadow reserved for the onboarding miniature, separating the preview from the raised decision plane without making it look interactive.
 
 **The Flat-by-Default Rule.** Static hierarchy comes from tonal planes and seams; elevation is reserved for containment or temporary state.
 
 ## Shapes
 
-Controls use compact, gently rounded corners; cards and panels use broader corners; tags, progress tracks, avatars, and status dots are fully pill or circular. Hairline borders are structural and warm-neutral. Asymmetric assistant message corners identify speaker direction without inventing a separate palette. Dialogs use the largest radius, while record lists stay mostly unboxed.
+Controls use compact, gently rounded corners; cards and panels use broader corners; tags, progress tracks, avatars, and status dots are fully pill or circular. Numbered learning-loop and walkthrough markers use precise circles connected or divided by hairline seams. Hairline borders are structural and warm-neutral. Asymmetric assistant message corners identify speaker direction without inventing a separate palette. Dialogs use the largest radius, while record lists stay mostly unboxed.
 
 **The No Nested Cards Rule.** A contained card may hold rows or fields, but never another decorative card shell.
 
@@ -245,6 +249,18 @@ Controls use compact, gently rounded corners; cards and panels use broader corne
 
 Persistent desktop navigation uses predictable icon-and-label rows. The active item gains a subtle raised background, white copy, and a thin crimson edge marker; hover changes tone without moving the row. Below 1040px the rail becomes an off-canvas drawer with a dark scrim and explicit close control.
 
+### Guided Onboarding
+
+The first-run surface is a handoff between two states of the same private learning desk. The story plane uses one large Saira statement, compact Orbitron context, and a vertical numbered learning loop. The decision plane gives the synthetic demo the single crimson action while personal setup remains a full-width secondary action; local-only assurance sits directly beside the choice. The desk miniature is a semantic preview, not an embedded or interactive replica, and uses the ordinary mission, progress, and evidence grammar of the working workspace.
+
+### Demo Boundary and Route Walkthrough
+
+Demo state remains visible after entry through a narrow gold-outlined `Demo Mode` pill in navigation and a plain gold-seamed banner on Today. Gold communicates boundary and provenance here, not success or celebration. The Start Here walkthrough is a dismissible, replayable set of real route buttons with circular numeric or completed markers; it stays in the document flow and never becomes a tooltip tour, spotlight overlay, or blocking wizard.
+
+### Workspace Lifecycle Controls
+
+Lifecycle actions live in the ruled Settings workspace with the current personal/demo state written first. Demo loading is secondary, walkthrough replay is ghosted utility, and reset is the sole danger voice. Replacement, demo clearing, and full reset use the existing modal-authority surface and require the exact visible phrase before the destructive control enables. Consequences—including what happens to local records, live mode, provider consent, and the separately stored provider key—remain visible in plain language before confirmation.
+
 ### Assistant Panel
 
 The assistant is a first-class workspace rail, not a pasted chat widget. A gold orbit, an explicit Offline Local Mode / Provider Ready / Provider Error status, and a horizontal context strip establish what it can see and whether data can leave the device. Assistant messages use neutral graphite; user messages use a restrained crimson tint and mirrored corner shape. Six suggested prompts expose the supported student decisions. The composer states whether guidance is local or live and preserves the evidence caveat; loading is communicated through a small gold-shifting typing indicator and an `aria-live` message region.
@@ -271,6 +287,8 @@ Hover and focus changes run at 140ms; page, drawer, toast, and dialog entrances 
 - **Do** use ruled rows for collections and reserve cards for repeatable knowledge records or contained tools.
 - **Do** preserve visible keyboard focus, labelled controls, dialog semantics, progress semantics, and readable contrast.
 - **Do** keep assistant context, deterministic local status, and verification guidance visible.
+- **Do** keep synthetic demo state visibly labelled at entry, in navigation, on Today, and beside lifecycle controls.
+- **Do** place typed confirmation and precise data consequences together before workspace replacement, clearing, or reset.
 - **Do** keep the local bundled type hierarchy: Saira for reading, Orbitron for terse labels, Turret Road for evidence numbers.
 
 ### Don't:
@@ -278,5 +296,6 @@ Hover and focus changes run at 140ms; page, drawer, toast, and dialog entrances 
 - **Don't** convert the home view into a generic grid of stat cards.
 - **Don't** flood a region with crimson or use gold/copper as ambient decoration.
 - **Don't** use purple AI gradients, decorative blobs, orbs, oversized marketing heroes, or school-portal styling.
+- **Don't** turn onboarding or the route walkthrough into wizard chrome, tooltip overlays, or a disconnected tutorial.
 - **Don't** nest cards, animate with bounce, or shrink controls on press.
 - **Don't** make the assistant appear authoritative without showing its context, offline/local boundary, and evidence caveat.

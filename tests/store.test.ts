@@ -18,7 +18,10 @@ describe('local JSON store', () => {
     directories.push(directory)
     const value = createJsonStore(path.join(directory, 'workspace.json')).load()
     expect(value).toEqual(expect.objectContaining({
-      version: 2,
+      version: 3,
+      workspaceMode: 'personal',
+      onboardingCompleted: false,
+      walkthroughDismissed: false,
       profile: null,
       learningPaths: [],
       sources: [],
@@ -52,6 +55,20 @@ describe('local JSON store', () => {
     expect(fs.statSync(file).mode & 0o777).toBe(0o600)
   })
 
+  it('resets persisted data to pristine first-run defaults', () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chiron-store-'))
+    directories.push(directory)
+    const store = createJsonStore(path.join(directory, 'workspace.json'))
+    const data = createDefaultData()
+    data.profile = { id: 'p1', name: 'Sam', focus: 'Security', createdAt: new Date().toISOString() }
+    data.workspaceMode = 'demo'
+    data.onboardingCompleted = true
+    store.save(data)
+    const reset = store.reset()
+    expect(reset).toEqual(expect.objectContaining({ version: 3, profile: null, workspaceMode: 'personal', onboardingCompleted: false }))
+    expect(store.load().profile).toBeNull()
+  })
+
   it('normalizes unknown data and strips unsupported object values', () => {
     const normalized = normalizeData({
       profile: { id: 'p1', name: 'Student', focus: 'Learning', createdAt: 'today', admin: true },
@@ -64,6 +81,14 @@ describe('local JSON store', () => {
     expect(normalized.sources).toEqual([])
     expect(normalized.settings).toEqual({ providerMode: 'live', localOnly: false, providerBaseUrl: 'https://provider.example/v1', providerModel: 'model-1', providerContextConsentVersion: 1, showAssistant: false })
     expect(JSON.stringify(normalized)).not.toContain('must-not-persist')
+  })
+
+  it('migrates a version-2 profile to completed personal onboarding', () => {
+    const normalized = normalizeData({ version: 2, profile: { id: 'p1', name: 'Legacy Student', focus: 'Security', createdAt: 'today' } })
+    expect(normalized.version).toBe(3)
+    expect(normalized.workspaceMode).toBe('personal')
+    expect(normalized.onboardingCompleted).toBe(true)
+    expect(normalized.walkthroughDismissed).toBe(false)
   })
 
   it('persists strict external records while excluding credential-shaped fields', () => {

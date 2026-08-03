@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-08-03T00:40:07Z",
+  "generatedAt": "2026-08-03T04:54:26Z",
   "title": "Design System: Chiron-ACODEmy",
   "extensions": {
     "colorMeta": {
@@ -21,7 +21,7 @@
       "success": { "role": "tertiary", "displayName": "Verified Green", "canonical": "#78b88a", "tonalRamp": ["oklch(15% 0.1 145)", "oklch(25% 0.1 145)", "oklch(35% 0.1 145)", "oklch(45% 0.1 145)", "oklch(55% 0.1 145)", "oklch(65% 0.1 145)", "oklch(80% 0.1 145)", "oklch(95% 0.1 145)"] }
     },
     "typographyMeta": {
-      "display": { "displayName": "Profile Statement", "purpose": "Authentication and identity statement only." },
+      "display": { "displayName": "First-run Statement", "purpose": "The large onboarding learning statement and other rare identity moments." },
       "headline": { "displayName": "Daily Headline", "purpose": "Daily greeting and major empty-state moments." },
       "title": { "displayName": "Workspace Title", "purpose": "Compact uppercase workspace and identity titles." },
       "body": { "displayName": "Working Text", "purpose": "Records, forms, descriptions, and assistant messages." },
@@ -32,6 +32,7 @@
       { "name": "action-glow", "value": "0 7px 20px rgba(173, 15, 28, .2)", "purpose": "Restrained response cue beneath primary action." },
       { "name": "record-lift", "value": "0 10px 28px rgba(0,0,0,.12)", "purpose": "Subtle containment for knowledge cards." },
       { "name": "feature-lift", "value": "0 16px 42px rgba(0,0,0,.24)", "purpose": "Separates the featured next action from the daily brief." },
+      { "name": "desk-preview-lift", "value": "0 24px 64px rgba(0,0,0,.35)", "purpose": "Separates the non-interactive onboarding miniature from the raised decision plane." },
       { "name": "floating-menu", "value": "0 18px 50px rgba(0,0,0,.46)", "purpose": "Raises quick-add menus above the shell." },
       { "name": "modal-authority", "value": "0 24px 80px rgba(0,0,0,.55)", "purpose": "Establishes modal interruption over the blurred scrim." }
     ],
@@ -98,16 +99,39 @@
       "name": "Assistant Composer",
       "kind": "custom",
       "description": "A clearly local, evidence-caveated prompt surface embedded in the workspace.",
-      "html": "<form class=\"ds-assistant\"><label>ASK ABOUT YOUR LEARNING</label><div><textarea rows=\"2\" placeholder=\"Ask for a plan, a gap, or a next action…\"></textarea><button aria-label=\"Send message\">→</button></div><small>Mock responses can be inaccurate. Verify against source evidence.</small></form>",
+      "html": "<form class=\"ds-assistant\"><label>ASK ABOUT YOUR LEARNING</label><div><textarea rows=\"2\" placeholder=\"Ask for a plan, a gap, or a next action…\"></textarea><button aria-label=\"Send message\">→</button></div><small>Local guidance can be inaccurate. Verify against source evidence.</small></form>",
       "css": ".ds-assistant { width: 330px; padding: 14px 17px 16px; border-top: 1px solid var(--line-soft, #222126); color: var(--text, #f5f3f1); background: #101013; font-family: 'Saira', sans-serif; } .ds-assistant label { display: block; margin-bottom: 7px; color: var(--dim, #918b8f); font-family: 'Orbitron', sans-serif; font-size: 7px; letter-spacing: .1em; } .ds-assistant div { position: relative; } .ds-assistant textarea { width: 100%; resize: none; padding: 11px 42px 11px 11px; border: 1px solid #343137; border-radius: 12px; outline: none; color: #eee9e7; background: #19191d; font: inherit; font-size: 11px; line-height: 1.45; } .ds-assistant textarea:focus-visible { border-color: var(--gold, #d4a950); outline: 2px solid var(--gold, #d4a950); outline-offset: 2px; } .ds-assistant button { position: absolute; right: 8px; bottom: 9px; width: 29px; height: 29px; border: 0; border-radius: 8px; color: #fff; background: var(--crimson, #df2531); } .ds-assistant button:hover { background: #ef3541; } .ds-assistant button:focus-visible { outline: 2px solid var(--gold, #d4a950); outline-offset: 2px; } .ds-assistant small { display: block; margin-top: 6px; color: var(--dim, #918b8f); font-size: 8px; }"
+    },
+    {
+      "name": "Learning Desk Handoff",
+      "kind": "custom",
+      "description": "The responsive first-run choice expressed as two states of the same private learning desk.",
+      "html": "<section class=\"ds-handoff\"><div class=\"ds-handoff-story\"><span>YOUR PRIVATE LEARNING DESK</span><h2>Turn learning into evidence you can use.</h2><ol><li><b>1</b><strong>Mission</strong></li><li><b>2</b><strong>Capture</strong></li><li><b>3</b><strong>Evidence</strong></li></ol></div><div class=\"ds-handoff-choice\"><span>READY DESK</span><h3>See the full learning loop in five minutes.</h3><button>LOAD DEMO WORKSPACE</button><small>Offline Local Mode · synthetic data stays on this device.</small></div></section>",
+      "css": ".ds-handoff { width: min(760px, 100%); display: grid; grid-template-columns: 1fr 1.08fr; overflow: hidden; border: 1px solid var(--line, #2a292e); border-radius: var(--radius-card, 18px); color: var(--text, #f5f3f1); background: var(--page, #0a0a0c); font-family: 'Saira', sans-serif; box-shadow: 0 24px 64px rgba(0,0,0,.35); } .ds-handoff-story, .ds-handoff-choice { padding: 28px; } .ds-handoff-story { border-right: 1px solid var(--line-soft, #222126); background: var(--sidebar, #0d0d10); } .ds-handoff span { color: var(--gold, #d4a950); font-family: 'Orbitron', sans-serif; font-size: 8px; font-weight: 650; letter-spacing: .14em; } .ds-handoff h2 { margin: 12px 0 24px; font-size: 30px; font-weight: 560; line-height: 1; letter-spacing: -.04em; } .ds-handoff ol { margin: 0; padding: 0; list-style: none; } .ds-handoff li { min-height: 40px; display: flex; align-items: center; gap: 10px; } .ds-handoff li b { width: 26px; height: 26px; display: grid; place-items: center; border: 1px solid var(--gold, #d4a950); border-radius: 50%; color: var(--gold, #d4a950); font-family: 'Turret Road', sans-serif; font-size: 11px; } .ds-handoff li strong { font-size: 12px; } .ds-handoff-choice { align-self: center; background: var(--raised, #131316); } .ds-handoff h3 { margin: 10px 0 20px; font-size: 22px; line-height: 1.1; } .ds-handoff button { width: 100%; min-height: 40px; border: 0; border-radius: var(--radius-control, 10px); color: #fff; background: var(--crimson, #df2531); font-family: 'Orbitron', sans-serif; font-size: 9px; font-weight: 650; letter-spacing: .055em; } .ds-handoff button:hover { background: #ef3541; } .ds-handoff button:focus-visible { outline: 2px solid var(--gold, #d4a950); outline-offset: 2px; } .ds-handoff small { display: block; margin-top: 13px; color: var(--muted, #a6a1a1); font-size: 10px; } @media (max-width: 620px) { .ds-handoff { grid-template-columns: 1fr; } .ds-handoff-story { border-right: 0; border-bottom: 1px solid var(--line-soft, #222126); } }"
+    },
+    {
+      "name": "Demo Mode Indicator",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "A persistent synthetic-data boundary used in navigation, Today, and lifecycle status.",
+      "html": "<span class=\"ds-demo-pill\">DEMO MODE</span>",
+      "css": ".ds-demo-pill { min-height: 21px; display: inline-flex; align-items: center; padding: 2px 7px; border: 1px solid var(--gold, #d4a950); border-radius: 999px; color: var(--gold, #d4a950); background: var(--raised, #131316); font-family: 'Orbitron', sans-serif; font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; } .ds-demo-pill:hover { background: #1a1814; } .ds-demo-pill:focus-visible { outline: 2px solid var(--gold, #d4a950); outline-offset: 2px; }"
+    },
+    {
+      "name": "Typed Lifecycle Confirmation",
+      "kind": "custom",
+      "description": "A modal-authority surface that keeps irreversible consequences and the required phrase visible together.",
+      "html": "<section class=\"ds-typed-confirm\" role=\"alertdialog\" aria-modal=\"true\"><span>RESET LOCAL WORKSPACE?</span><h3>Return Chiron to first-run defaults.</h3><p>Local records and the encrypted provider key will be removed.</p><label>Type <strong>RESET</strong> to continue<input value=\"RESET\"></label><div><button class=\"ds-cancel\">CANCEL</button><button class=\"ds-danger\">RESET WORKSPACE</button></div></section>",
+      "css": ".ds-typed-confirm { width: min(430px, 100%); padding: 26px; border: 1px solid #403b40; border-radius: var(--radius-dialog, 20px); color: var(--text, #f5f3f1); background: var(--raised, #131316); box-shadow: 0 24px 80px rgba(0,0,0,.55); font-family: 'Saira', sans-serif; } .ds-typed-confirm > span { color: #ff7c85; font-family: 'Orbitron', sans-serif; font-size: 9px; letter-spacing: .1em; } .ds-typed-confirm h3 { margin: 10px 0 7px; font-size: 22px; } .ds-typed-confirm p { margin: 0 0 18px; color: var(--muted, #a6a1a1); font-size: 12px; line-height: 1.5; } .ds-typed-confirm label { display: flex; flex-direction: column; gap: 7px; color: var(--muted, #a6a1a1); font-size: 11px; } .ds-typed-confirm input { height: 42px; padding: 0 12px; border: 1px solid #343137; border-radius: var(--radius-control, 10px); color: var(--text, #f5f3f1); background: var(--card, #17171b); font: inherit; } .ds-typed-confirm input:focus-visible { border-color: var(--gold, #d4a950); outline: 2px solid var(--gold, #d4a950); outline-offset: 2px; } .ds-typed-confirm div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; } .ds-typed-confirm button { min-height: 40px; padding: 0 15px; border-radius: var(--radius-control, 10px); font-family: 'Orbitron', sans-serif; font-size: 9px; font-weight: 650; letter-spacing: .055em; } .ds-cancel { border: 0; color: var(--muted, #a6a1a1); background: transparent; } .ds-cancel:hover { color: #fff; background: #242328; } .ds-danger { border: 1px solid #7e232c; color: #fff; background: #9e1723; } .ds-danger:hover { background: #bd1c29; } .ds-typed-confirm button:focus-visible { outline: 2px solid var(--gold, #d4a950); outline-offset: 2px; }"
     }
   ],
   "narrative": {
     "northStar": "The Evidence Operations Desk",
-    "overview": "Chiron-ACODEmy is an operate-mode studio control surface for one student. Near-black graphite planes, hairline seams, compact records, and locally bundled Symbrook type make the workspace feel private, disciplined, and built for repeated use. The interface presents learning activity as an evidence trail that should always resolve into a grounded next action.\n\nExpression stays measured: crimson marks action and active state, while gold and copper identify focus, provenance, progress, and skill evidence. Structure carries most of the hierarchy; cards are reserved for repeated records or contained tools. The system explicitly rejects generic stat-card dashboards, purple-gradient AI styling, decorative blobs, and school-portal theatrics.",
+    "overview": "Chiron-ACODEmy is an operate-mode studio control surface for one student. Near-black graphite planes, hairline seams, compact records, and locally bundled Symbrook type make the workspace feel private, disciplined, and built for repeated use. The interface presents learning activity as an evidence trail that should always resolve into a grounded next action. First run extends that same desk into a guided handoff from mission to capture to evidence; it does not introduce a separate setup-wizard world.\n\nExpression stays measured: crimson marks action and active state, while gold and copper identify focus, provenance, progress, and skill evidence. Structure carries most of the hierarchy; cards are reserved for repeated records or contained tools. The system explicitly rejects generic stat-card dashboards, purple-gradient AI styling, decorative blobs, and school-portal theatrics.",
     "keyCharacteristics": [
       "Dark graphite shell divided by precise hairline seams.",
       "Dense, calm record views with one obvious next action.",
+      "A guided learning-desk handoff that previews the working system before entry.",
       "Crimson action balanced by sparse gold and copper evidence cues.",
       "An embedded, evidence-aware assistant that belongs to the workspace.",
       "Local fonts and restrained motion for a dependable offline product."
@@ -125,15 +149,18 @@
       "Do start each workspace with the next useful learning action and keep its evidence nearby.",
       "Do use ruled rows for collections and reserve cards for repeatable knowledge records or contained tools.",
       "Do preserve visible keyboard focus, labelled controls, dialog semantics, progress semantics, and readable contrast.",
-      "Do keep assistant context, local/mock status, and verification guidance visible.",
+      "Do keep assistant context, deterministic local status, and verification guidance visible.",
+      "Do keep synthetic demo state visibly labelled at entry, in navigation, on Today, and beside lifecycle controls.",
+      "Do place typed confirmation and precise data consequences together before workspace replacement, clearing, or reset.",
       "Do keep the local bundled type hierarchy: Saira for reading, Orbitron for terse labels, Turret Road for evidence numbers."
     ],
     "donts": [
       "Don't convert the home view into a generic grid of stat cards.",
       "Don't flood a region with crimson or use gold/copper as ambient decoration.",
       "Don't use purple AI gradients, decorative blobs, orbs, oversized marketing heroes, or school-portal styling.",
+      "Don't turn onboarding or the route walkthrough into wizard chrome, tooltip overlays, or a disconnected tutorial.",
       "Don't nest cards, animate with bounce, or shrink controls on press.",
-      "Don't make the assistant appear authoritative without showing its context, offline/mock boundary, and evidence caveat."
+      "Don't make the assistant appear authoritative without showing its context, offline/local boundary, and evidence caveat."
     ]
   }
 }

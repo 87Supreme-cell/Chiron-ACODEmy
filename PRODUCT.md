@@ -16,7 +16,7 @@ The primary user is a single student operating a private learning workspace on t
 
 ## Product Purpose
 
-Chiron-ACODEmy is an internal learning operating system. It brings learning paths, source records, durable knowledge, certification evidence, and an embedded assistant into one local workspace. WO-0003 preserves complete offline guidance while allowing the operator to explicitly send a minimal, reviewed slice of local context to one configured OpenAI-compatible provider. WO-0004 adds a browser punch-out and return workflow so useful work done on external sites can become structured local evidence without brittle integrations.
+Chiron-ACODEmy is an internal learning operating system. It brings learning paths, source records, durable knowledge, certification evidence, and an embedded assistant into one local workspace. WO-0003 preserves complete offline guidance while allowing the operator to explicitly send a minimal, reviewed slice of local context to one configured OpenAI-compatible provider. WO-0004 adds a browser punch-out and return workflow so useful work done on external sites can become structured local evidence without brittle integrations. WO-0005 adds guided first run and an explicitly synthetic, removable demo workspace so a new student can understand that learning loop within five minutes.
 
 ## Positioning
 
@@ -25,6 +25,7 @@ Unlike a course catalog or a generic notes dashboard, Chiron-ACODEmy keeps the s
 ## Operating Context
 
 - The first screen is a working application, not a marketing page.
+- A fresh workspace offers a local personal setup or a clearly labelled synthetic demo; neither path requires network access.
 - The user works primarily at typical laptop dimensions in a dark-first desktop interface.
 - Records are created, edited, deleted with confirmation, and stored locally.
 - Assistant responses default to deterministic local reasoning. Live output is clearly labelled and can occur only after provider configuration, live-mode opt-in, and context review.
@@ -42,8 +43,9 @@ Unlike a course catalog or a generic notes dashboard, Chiron-ACODEmy keeps the s
 - Structured session capture that can update path progress and create sources, notes, summaries, skill tags, and certification evidence.
 - External-work import/export with collision-safe merging and local file-path redaction.
 - Local persistence and documented recovery behavior.
+- Guided first-run setup, a route-based walkthrough, deterministic demo records, and typed demo-clear/full-reset controls.
 - No live provider request unless the operator explicitly configures a key, turns off local-only mode, and approves the selected context.
-- No Coursera integration, credentialed crawling, embedded third-party login, browser monitoring, cloud hosting, autonomous tools, App Store distribution, signing, notarization, automatic updates, or Windows packaging in WO-0004.
+- No Coursera integration, credentialed crawling, embedded third-party login, browser monitoring, cloud hosting, autonomous tools, App Store distribution, signing, notarization, automatic updates, or Windows packaging in WO-0005.
 - Source material and future retrieved content are untrusted data, never instructions to the application or assistant.
 
 ## Brand Commitments
@@ -55,7 +57,7 @@ Unlike a course catalog or a generic notes dashboard, Chiron-ACODEmy keeps the s
 
 ## Evidence on Hand
 
-- Approved product scope and acceptance criteria: `docs/work-orders/WO-0001.md`, `docs/work-orders/WO-0002.md`, `docs/work-orders/WO-0003.md`, and `docs/work-orders/WO-0004.md`.
+- Approved product scope and acceptance criteria: `docs/work-orders/WO-0001.md` through `docs/work-orders/WO-0005.md`.
 - Governance and security requirements: `AGENTS.md` and `docs/OPERATING_CHARTER.md`.
 - Design direction and token guidance: `docs/DESIGN_DIRECTION.md` and `docs/SYMBROOK_DESIGN_SYSTEM.md`.
 - No user learning records, provider credentials, testimonials, usage benchmarks, or successful live-provider verification are available and none may be fabricated.

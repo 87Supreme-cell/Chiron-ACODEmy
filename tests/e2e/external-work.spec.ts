@@ -25,6 +25,7 @@ test('external learning handoff becomes durable local evidence', async () => {
   let app = await launch()
   let page = await app.firstWindow()
   observe(page)
+  await page.getByRole('button', { name: 'Set up my workspace' }).click()
   await page.getByLabel('Your name').fill('Alex Student')
   await page.getByLabel('Current focus').fill('Reliable automation')
   await page.getByRole('button', { name: 'Create local workspace' }).click()

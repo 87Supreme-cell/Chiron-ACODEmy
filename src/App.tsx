@@ -24,10 +24,13 @@ import {
   Sparkles,
   Target,
   Trash2,
+  RotateCcw,
   X,
 } from 'lucide-react'
 import { buildDashboardRecommendations, LOCAL_ASSISTANT_PROMPTS, localAssistantProvider } from './assistant'
 import { createEmptyData, workspaceRepository } from './data'
+import { clearDemoWorkspace, createDemoWorkspace, hasWorkspaceRecords } from './demo-workspace'
+import { OnboardingFlow } from './OnboardingFlow'
 import { ExternalWorkView } from './ExternalWorkView'
 import { buildExternalWorkBundle, captureExternalSession, createExternalSession, mergeExternalWorkBundle, type ExternalCaptureInput } from './external-work'
 import { buildProviderContext, providerContextBytes } from './provider-context'
@@ -150,9 +153,7 @@ function App() {
   }
 
   if (!data) return <LoadingScreen />
-  if (!data.profile) {
-    return <ProfileSetup onCreate={(profile) => persist((current) => ({ ...current, profile }), 'Profile saved.')} />
-  }
+  if (!data.onboardingCompleted || !data.profile) return <OnboardingFlow data={data} onComplete={(next) => persist(() => next, next.workspaceMode === 'demo' ? 'Synthetic demo workspace loaded.' : 'Local workspace created.')} />
   if (!unlocked) return <LoginShell profile={data.profile} onEnter={() => setUnlocked(true)} />
 
   const saveRecord = (kind: RecordKind, record: AnyRecord) => {
@@ -227,7 +228,7 @@ function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar profile={data.profile} current={view} open={navOpen} assistantLabel={providerDisplay(data.settings, providerStatus).shortLabel} onNavigate={goTo} onClose={() => setNavOpen(false)} />
+      <Sidebar profile={data.profile} current={view} open={navOpen} assistantLabel={providerDisplay(data.settings, providerStatus).shortLabel} demo={data.workspaceMode === 'demo'} onNavigate={goTo} onClose={() => setNavOpen(false)} />
       <div className="app-frame">
         <Topbar
           title={titleForView(view)}
@@ -242,14 +243,14 @@ function App() {
         />
         <div className={`workspace-grid ${data.settings.showAssistant && view !== 'assistant' ? '' : 'workspace-grid--wide'}`}>
           <main className="workspace" id="main-content">
-            {view === 'home' && <HomeView data={data} onNavigate={goTo} onAdd={(kind) => setEditor({ kind })} onCaptureSession={() => goTo('external')} />}
+            {view === 'home' && <HomeView data={data} providerStatus={providerStatus} onNavigate={goTo} onAdd={(kind) => setEditor({ kind })} onCaptureSession={() => goTo('external')} onDismissWalkthrough={() => persist((current) => ({ ...current, walkthroughDismissed: true }), 'Walkthrough dismissed.')} />}
             {view === 'paths' && <PathsView items={data.learningPaths} onAdd={() => setEditor({ kind: 'path' })} onEdit={(record) => setEditor({ kind: 'path', record })} onDelete={(record) => setPendingDelete({ kind: 'path', id: record.id, title: record.title })} />}
             {view === 'external' && <ExternalWorkView data={data} onSaveSite={saveExternalSite} onDeleteSite={deleteExternalSite} onOpenSite={openExternalSite} onCapture={captureSession} onChooseFiles={chooseExternalFiles} onImport={importExternalWork} onExport={exportExternalWork} />}
             {view === 'sources' && <SourcesView items={data.sources} onAdd={() => setEditor({ kind: 'source' })} onEdit={(record) => setEditor({ kind: 'source', record })} onDelete={(record) => setPendingDelete({ kind: 'source', id: record.id, title: record.title })} />}
             {view === 'knowledge' && <NotesView items={data.notes} sources={data.sources} onAdd={() => setEditor({ kind: 'note' })} onEdit={(record) => setEditor({ kind: 'note', record })} onDelete={(record) => setPendingDelete({ kind: 'note', id: record.id, title: record.title })} />}
             {view === 'certifications' && <CertificationsView items={data.certifications} onAdd={() => setEditor({ kind: 'certification' })} onEdit={(record) => setEditor({ kind: 'certification', record })} onDelete={(record) => setPendingDelete({ kind: 'certification', id: record.id, title: record.title })} />}
             {view === 'assistant' && <AssistantPanel data={data} providerStatus={providerStatus} full onUpdate={(messages) => persist((current) => ({ ...current, assistantMessages: messages }))} onSettingsUpdate={(settings, message) => persist((current) => ({ ...current, settings }), message)} onProviderStatusChange={refreshProviderStatus} />}
-            {view === 'settings' && <SettingsView data={data} meta={meta} providerStatus={providerStatus} onUpdate={(next, message) => persist(() => next, message ?? 'Settings saved.')} onProviderStatusChange={refreshProviderStatus} onLock={() => { setUnlocked(false); setView('home') }} />}
+            {view === 'settings' && <SettingsView data={data} meta={meta} providerStatus={providerStatus} onUpdate={(next, message) => persist(() => next, message ?? 'Settings saved.')} onProviderStatusChange={refreshProviderStatus} onLoadDemo={() => persist((current) => createDemoWorkspace(current), 'Synthetic demo workspace loaded in Offline Local Mode.')} onClearDemo={async () => { const saved = await persist((current) => clearDemoWorkspace(current), 'Demo workspace cleared. Provider key, if stored, was not removed.'); if (saved) { setUnlocked(false); setView('home') } }} onReset={async () => { const result = await workspaceRepository.reset(); if (result.ok && result.data) { commitData(result.data); setUnlocked(false); setView('home'); setToast(result.message ?? 'Local workspace reset.'); await refreshProviderStatus() } else setToast(result.message ?? 'Reset could not be completed.') }} onReplay={() => { void persist((current) => ({ ...current, walkthroughDismissed: false }), 'Walkthrough restored.'); setView('home') }} onLock={() => { setUnlocked(false); setView('home') }} />}
           </main>
           {data.settings.showAssistant && view !== 'assistant' && (
             <aside className="assistant-rail" aria-label="Learning assistant">
@@ -273,32 +274,6 @@ function BrandMark() {
   return <div className="brand-mark" aria-label="Chiron-ACODEmy"><span>Chiron</span><i>ACODEmy</i></div>
 }
 
-function ProfileSetup({ onCreate }: { onCreate: (profile: Profile) => void }) {
-  const [name, setName] = useState('')
-  const [focus, setFocus] = useState('')
-  const submit = (event: FormEvent) => {
-    event.preventDefault()
-    if (!name.trim()) return
-    onCreate({ id: uid(), name: name.trim(), focus: focus.trim(), createdAt: now() })
-  }
-  return (
-    <div className="auth-screen">
-      <div className="auth-aside"><BrandMark /><div className="auth-statement"><span>Private learning workspace</span><h1>Build knowledge you can use.</h1><p>Your paths, sources, notes, and evidence stay on this Mac.</p></div><SafetySeal /></div>
-      <main className="auth-card">
-        <span className="step-label">Local profile setup</span>
-        <h2>Create your workspace</h2>
-        <p>This profile names your local workspace. It does not create an online account.</p>
-        <form onSubmit={submit}>
-          <Field label="Your name"><input autoFocus value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required placeholder="Student name" /></Field>
-          <Field label="Current focus"><input value={focus} onChange={(event) => setFocus(event.target.value)} maxLength={160} placeholder="What are you learning right now?" /></Field>
-          <button className="button button--primary button--full" type="submit">Create local workspace <ChevronRight size={17} /></button>
-        </form>
-        <p className="fine-print">No email, password, or network connection required.</p>
-      </main>
-    </div>
-  )
-}
-
 function LoginShell({ profile, onEnter }: { profile: Profile; onEnter: () => void }) {
   return (
     <div className="login-screen">
@@ -320,12 +295,12 @@ function SafetySeal() {
   return <div className="safety-seal"><ShieldCheck size={17} /><span><strong>Local-first</strong>Live context requires explicit opt-in</span></div>
 }
 
-function Sidebar({ profile, current, open, assistantLabel, onNavigate, onClose }: { profile: Profile; current: ViewId; open: boolean; assistantLabel: string; onNavigate: (view: ViewId) => void; onClose: () => void }) {
+function Sidebar({ profile, current, open, assistantLabel, demo, onNavigate, onClose }: { profile: Profile; current: ViewId; open: boolean; assistantLabel: string; demo: boolean; onNavigate: (view: ViewId) => void; onClose: () => void }) {
   return (
     <>
       {open && <button className="nav-scrim" aria-label="Close navigation" onClick={onClose} />}
       <nav className={`sidebar ${open ? 'sidebar--open' : ''}`} aria-label="Primary navigation">
-        <div className="sidebar-brand"><BrandMark /><button className="icon-button sidebar-close" onClick={onClose} aria-label="Close navigation"><X size={18} /></button></div>
+        <div className="sidebar-brand"><BrandMark />{demo && <span className="demo-pill">Demo Mode</span>}<button className="icon-button sidebar-close" onClick={onClose} aria-label="Close navigation"><X size={18} /></button></div>
         <div className="nav-group">
           <span className="nav-group-label">Workspace</span>
           {navigation.filter((item) => item.id !== 'settings').map(({ id, label, icon: Icon }) => (
@@ -354,9 +329,9 @@ function Topbar({ title, profile, onMenu, onAdd, addLabel, quickAddOpen, onQuick
   )
 }
 
-function HomeView({ data, onNavigate, onAdd, onCaptureSession }: { data: AppData; onNavigate: (view: ViewId) => void; onAdd: (kind: RecordKind) => void; onCaptureSession: (sessionId: string) => void }) {
+function HomeView({ data, providerStatus, onNavigate, onAdd, onCaptureSession, onDismissWalkthrough }: { data: AppData; providerStatus: ProviderStatus | null; onNavigate: (view: ViewId) => void; onAdd: (kind: RecordKind) => void; onCaptureSession: (sessionId: string) => void; onDismissWalkthrough: () => void }) {
   const activePaths = data.learningPaths.filter((path) => path.status === 'active')
-  const nextPath = [...activePaths].sort((a, b) => a.progress - b.progress)[0]
+  const nextPath = data.workspaceMode === 'demo' ? activePaths[0] : [...activePaths].sort((a, b) => a.progress - b.progress)[0]
   const recentNotes = data.notes.slice(0, 3)
   const verifiedSources = data.sources.filter((source) => source.trust === 'verified').length
   const evidence = data.certifications.filter((item) => item.evidence.trim()).length
@@ -364,8 +339,9 @@ function HomeView({ data, onNavigate, onAdd, onCaptureSession }: { data: AppData
   const recentExternalSessions = [...data.externalSessions].sort((a, b) => b.openedAt.localeCompare(a.openedAt)).slice(0, 3)
   return (
     <div className="page home-page">
+      {data.workspaceMode === 'demo' && <div className="demo-banner"><Sparkles size={17} /><span><strong>Demo Mode</strong>Synthetic, local-only records are active. Clear them anytime in Settings.</span><button onClick={() => onNavigate('settings')}>Manage demo</button></div>}
       <section className="daily-brief">
-        <div className="daily-heading"><span>{formatDate(new Date())}</span><h2>{getGreeting()}, {data.profile?.name.split(' ')[0]}.</h2><p>{nextPath ? 'One clear move keeps the work advancing.' : 'Set the first direction for your learning workspace.'}</p></div>
+        <div className="daily-heading"><span>{data.workspaceMode === 'demo' ? 'Active learning mission · synthetic demo' : formatDate(new Date())}</span><h2>{getGreeting()}, {data.profile?.name.split(' ')[0]}.</h2><p>{nextPath ? 'One clear move keeps the work advancing.' : 'Set the first direction for your learning workspace.'}</p></div>
         {nextPath ? (
           <div className="next-action">
             <div className="next-action-copy"><span>Next action</span><h3>{nextPath.nextAction || `Continue ${nextPath.title}`}</h3><p>{nextPath.title} · {nextPath.progress}% complete</p></div>
@@ -376,6 +352,8 @@ function HomeView({ data, onNavigate, onAdd, onCaptureSession }: { data: AppData
           <EmptyPrompt icon={<Target size={23} />} title="Choose what moves next" body="Create a learning path with a goal and a concrete next action." action="Create a path" onAction={() => onAdd('path')} />
         )}
       </section>
+
+      {!data.walkthroughDismissed && <Walkthrough data={data} providerStatus={providerStatus} onNavigate={onNavigate} onDismiss={onDismissWalkthrough} />}
 
       <section className="recommendation-section">
         <SectionHeading title="Recommended next" />
@@ -412,6 +390,16 @@ function HomeView({ data, onNavigate, onAdd, onCaptureSession }: { data: AppData
       </section>
     </div>
   )
+}
+
+function Walkthrough({ data, providerStatus, onNavigate, onDismiss }: { data: AppData; providerStatus: ProviderStatus | null; onNavigate: (view: ViewId) => void; onDismiss: () => void }) {
+  const steps: { title: string; detail: string; view: ViewId; done: boolean }[] = [
+    { title: 'Review the mission', detail: 'See the outcome, progress, and next action.', view: 'paths', done: data.learningPaths.length > 0 },
+    { title: 'Inspect external capture', detail: 'Open a session and see what came back.', view: 'external', done: data.externalSessions.some((item) => item.status === 'captured') },
+    { title: 'Trace the evidence', detail: 'Connect notes, sources, and skill proof.', view: 'knowledge', done: data.notes.length > 0 && data.certifications.length > 0 },
+    { title: 'Ask from local context', detail: 'Try “What should I work on next?”', view: 'assistant', done: data.assistantMessages.length > 0 },
+  ]
+  return <section className="walkthrough"><header><div><span className="step-label">Start here · about 5 minutes</span><h2>Follow one learning loop</h2></div><button className="icon-button" onClick={onDismiss} aria-label="Dismiss walkthrough"><X size={17} /></button></header><div className="walkthrough-steps">{steps.map((step, index) => <button key={step.title} onClick={() => onNavigate(step.view)}><span className={step.done ? 'is-done' : ''}>{step.done ? <Check size={14} /> : index + 1}</span><div><strong>{step.title}</strong><small>{step.detail}</small></div><ChevronRight size={16} /></button>)}</div><footer><ShieldCheck size={15} /><span>{providerDisplay(data.settings, providerStatus).label}. Demo mode never enables live AI.</span></footer></section>
 }
 
 function PathsView({ items, onAdd, onEdit, onDelete }: ListProps<LearningPath>) {
@@ -513,7 +501,7 @@ function AssistantPanel({ data, providerStatus, onUpdate, onSettingsUpdate, onPr
   )
 }
 
-function SettingsView({ data, meta, providerStatus, onUpdate, onProviderStatusChange, onLock }: { data: AppData; meta: AppMeta | null; providerStatus: ProviderStatus | null; onUpdate: (data: AppData, message?: string) => void | Promise<unknown>; onProviderStatusChange: () => void | Promise<void>; onLock: () => void }) {
+function SettingsView({ data, meta, providerStatus, onUpdate, onProviderStatusChange, onLoadDemo, onClearDemo, onReset, onReplay, onLock }: { data: AppData; meta: AppMeta | null; providerStatus: ProviderStatus | null; onUpdate: (data: AppData, message?: string) => void | Promise<unknown>; onProviderStatusChange: () => void | Promise<void>; onLoadDemo: () => void | Promise<unknown>; onClearDemo: () => void | Promise<unknown>; onReset: () => void | Promise<unknown>; onReplay: () => void; onLock: () => void }) {
   const [name, setName] = useState(data.profile?.name ?? '')
   const [focus, setFocus] = useState(data.profile?.focus ?? '')
   const [baseUrl, setBaseUrl] = useState(data.settings.providerBaseUrl)
@@ -522,6 +510,7 @@ function SettingsView({ data, meta, providerStatus, onUpdate, onProviderStatusCh
   const [providerMessage, setProviderMessage] = useState<string | null>(null)
   const [savingKey, setSavingKey] = useState(false)
   const [confirmRemoveKey, setConfirmRemoveKey] = useState(false)
+  const [lifecycleAction, setLifecycleAction] = useState<'load' | 'clear' | 'reset' | null>(null)
   const keyRef = useRef<HTMLInputElement>(null)
   const display = providerDisplay(data.settings, providerStatus)
   const saveKey = async () => {
@@ -595,9 +584,11 @@ function SettingsView({ data, meta, providerStatus, onUpdate, onProviderStatusCh
       <p className="provider-policy">Your provider controls processing, retention, and usage charges after an approved request leaves this device.</p>
       {providerMessage && <div className="provider-message" role="status"><ShieldCheck size={15} /><span>{providerMessage}</span></div>}
     </div></section>
+    <section className="settings-section"><div><h2>Workspace lifecycle</h2><p>Use synthetic data for a presentation, replay the guided route, or return this app to a fresh local state.</p></div><div className="lifecycle-panel"><div className="lifecycle-status"><span className={data.workspaceMode === 'demo' ? 'demo-pill' : 'badge badge--neutral'}>{data.workspaceMode === 'demo' ? 'Demo Mode' : 'Personal workspace'}</span><small>{data.workspaceMode === 'demo' ? 'All visible learning records are synthetic. Live AI remains off.' : 'Your current local records are active.'}</small></div><button className="button button--secondary" onClick={() => setLifecycleAction('load')}><Sparkles size={16} /> {data.workspaceMode === 'demo' ? 'Reload demo workspace' : 'Load demo workspace'}</button><button className="button button--ghost" onClick={onReplay}><RotateCcw size={16} /> Replay Start here walkthrough</button>{data.workspaceMode === 'demo' && <button className="button button--ghost" onClick={() => setLifecycleAction('clear')}>Clear demo workspace</button>}<button className="button button--danger" onClick={() => setLifecycleAction('reset')}>Reset local workspace</button><p>Clear demo keeps any separately stored provider key but forces local-only mode. Full reset also removes the encrypted key.</p></div></section>
     <section className="settings-section"><div><h2>Storage and safety</h2><p>Workspace records are stored in a private local JSON file. Provider secrets are kept separately.</p></div><div><div className="storage-panel"><div><span>Data location</span><code>{meta?.dataPath ?? 'Loading…'}</code></div><div><span>App version</span><strong>{meta?.version ?? '—'}</strong></div><div><span>Assistant mode</span><strong>{display.label}</strong></div></div><ul className="safety-list"><li><Check size={15} />Renderer has no Node.js or key-reading access</li><li><Check size={15} />No crawler, tools, telemetry, or background requests</li><li><Check size={15} />Source and note text is labelled untrusted data</li></ul></div></section>
     <section className="settings-section settings-section--last"><div><h2>Workspace session</h2><p>Return to the local profile shell. This does not encrypt or sign out of macOS.</p></div><button className="button button--secondary" onClick={onLock}><LockKeyhole size={16} /> Lock workspace shell</button></section>
     {confirmRemoveKey && <ConfirmDialog title="Remove the provider key?" body="This deletes the encrypted local credential and returns the assistant to local-only mode. Workspace records are not affected." cancelLabel="Keep key" confirmLabel="Remove key" onCancel={() => setConfirmRemoveKey(false)} onConfirm={() => { void removeKey() }} />}
+    {lifecycleAction && <TypedConfirmDialog action={lifecycleAction} hasRecords={hasWorkspaceRecords(data)} onCancel={() => setLifecycleAction(null)} onConfirm={() => { const action = lifecycleAction; setLifecycleAction(null); if (action === 'load') void onLoadDemo(); if (action === 'clear') void onClearDemo(); if (action === 'reset') void onReset() }} />}
   </div>
 }
 
@@ -634,6 +625,18 @@ function EditorFields({ kind, form, set, sources }: { kind: RecordKind; form: Re
 function ConfirmDialog({ title, body, cancelLabel = 'Keep record', confirmLabel = 'Delete permanently', onCancel, onConfirm }: { title: string; body: string; cancelLabel?: string; confirmLabel?: string; onCancel: () => void; onConfirm: () => void }) {
   const dialogRef = useDialogKeyboard(onCancel)
   return <div className="dialog-backdrop"><section ref={dialogRef} className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title"><span className="danger-symbol"><Trash2 size={21} /></span><h2 id="confirm-title">{title}</h2><p>{body}</p><div><button className="button button--ghost" onClick={onCancel} autoFocus>{cancelLabel}</button><button className="button button--danger" onClick={onConfirm}>{confirmLabel}</button></div></section></div>
+}
+
+function TypedConfirmDialog({ action, hasRecords, onCancel, onConfirm }: { action: 'load' | 'clear' | 'reset'; hasRecords: boolean; onCancel: () => void; onConfirm: () => void }) {
+  const dialogRef = useDialogKeyboard(onCancel)
+  const [value, setValue] = useState('')
+  const phrase = action === 'load' ? 'LOAD DEMO' : action === 'clear' ? 'CLEAR DEMO' : 'RESET'
+  const copy = action === 'load'
+    ? { title: 'Replace this workspace with demo data?', body: `${hasRecords ? 'Current workspace records will be replaced. ' : ''}Provider endpoint and model are kept, but live mode and context consent are turned off.` }
+    : action === 'clear'
+      ? { title: 'Clear the synthetic demo workspace?', body: 'All demo records will be removed and first-run onboarding will return. A separately stored provider key is kept, but remains disabled.' }
+      : { title: 'Reset all local workspace data?', body: 'This removes every workspace record and the encrypted provider key, then returns Chiron to first run. This cannot be undone inside the app.' }
+  return <div className="dialog-backdrop"><section ref={dialogRef} className="confirm-dialog typed-confirm" role="alertdialog" aria-modal="true" aria-labelledby="typed-confirm-title"><span className="danger-symbol"><Trash2 size={21} /></span><h2 id="typed-confirm-title">{copy.title}</h2><p>{copy.body}</p><label className="field"><span>Type <strong>{phrase}</strong> to continue</span><input autoFocus value={value} onChange={(event) => setValue(event.target.value)} autoComplete="off" spellCheck={false} /></label><div><button className="button button--ghost" onClick={onCancel}>Cancel</button><button className="button button--danger" disabled={value !== phrase} onClick={onConfirm}>{action === 'load' ? 'Load demo' : action === 'clear' ? 'Clear demo' : 'Reset workspace'}</button></div></section></div>
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) { return <label className="field"><span>{label}</span>{children}</label> }
