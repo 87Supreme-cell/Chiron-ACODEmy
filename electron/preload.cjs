@@ -14,4 +14,5 @@ contextBridge.exposeInMainWorld('chiron', Object.freeze({
   chooseExternalFiles: () => ipcRenderer.invoke('external:choose-files'),
   exportExternalWork: (bundle) => ipcRenderer.invoke('external:export', bundle),
   importExternalWork: () => ipcRenderer.invoke('external:import'),
+  chooseIntakeFile: () => ipcRenderer.invoke('intake:choose-file'),
 }))

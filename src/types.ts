@@ -104,6 +104,13 @@ export interface ExternalOperationResult {
   bundle?: ExternalWorkBundle
 }
 
+export interface IntakeFileResult {
+  ok: boolean
+  file?: { name: string; format: 'text' | 'markdown' | 'json' | 'csv'; content: string }
+  message?: string
+  errorCode?: string
+}
+
 export interface WorkspaceResetResult {
   ok: boolean
   data?: AppData

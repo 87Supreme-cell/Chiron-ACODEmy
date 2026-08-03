@@ -16,7 +16,7 @@ The primary user is a single student operating a private learning workspace on t
 
 ## Product Purpose
 
-Chiron-ACODEmy is an internal learning operating system. It brings learning paths, source records, durable knowledge, certification evidence, and an embedded assistant into one local workspace. WO-0003 preserves complete offline guidance while allowing the operator to explicitly send a minimal, reviewed slice of local context to one configured OpenAI-compatible provider. WO-0004 adds a browser punch-out and return workflow so useful work done on external sites can become structured local evidence without brittle integrations. WO-0005 adds guided first run and an explicitly synthetic, removable demo workspace so a new student can understand that learning loop within five minutes.
+Chiron-ACODEmy is an internal learning operating system. It brings learning paths, source records, durable knowledge, certification evidence, and an embedded assistant into one local workspace. WO-0003 preserves complete offline guidance while allowing the operator to explicitly send a minimal, reviewed slice of local context to one configured OpenAI-compatible provider. WO-0004 adds a browser punch-out and return workflow so useful work done on external sites can become structured local evidence without brittle integrations. WO-0005 adds guided first run and an explicitly synthetic, removable demo workspace so a new student can understand that learning loop within five minutes. WO-0009 lets the operator replace or augment that demo with real data through deterministic guided, pasted, or local-file intake and an explicit review-before-save boundary.
 
 ## Positioning
 
@@ -26,6 +26,7 @@ Unlike a course catalog or a generic notes dashboard, Chiron-ACODEmy keeps the s
 
 - The first screen is a working application, not a marketing page.
 - A fresh workspace offers a local personal setup or a clearly labelled synthetic demo; neither path requires network access.
+- Personal setup can structure real goals, courses, resources, tasks, credentials, skills, deadlines, and notes before the first dashboard view.
 - The user works primarily at typical laptop dimensions in a dark-first desktop interface.
 - Records are created, edited, deleted with confirmation, and stored locally.
 - Assistant responses default to deterministic local reasoning. Live output is clearly labelled and can occur only after provider configuration, live-mode opt-in, and context review.
@@ -44,10 +45,11 @@ Unlike a course catalog or a generic notes dashboard, Chiron-ACODEmy keeps the s
 - External-work import/export with collision-safe merging and local file-path redaction.
 - Local persistence and documented recovery behavior.
 - Guided first-run setup, a route-based walkthrough, deterministic demo records, and typed demo-clear/full-reset controls.
+- Reusable real-workspace intake with guided fields, labelled bulk paste, bounded Markdown/TXT/JSON/CSV file reads, duplicate detection, editable review, and keep/merge/replace semantics.
 - Direct internal macOS release handoff with visible build identity, complete ad-hoc bundle signing, final-artifact checksum verification, and explicit privacy-safe diagnostic copy.
 - No live provider request unless the operator explicitly configures a key, turns off local-only mode, and approves the selected context.
 - No Coursera integration, credentialed crawling, embedded third-party login, browser monitoring, cloud hosting, autonomous tools, telemetry, cloud crash reporting, App Store distribution, Developer ID signing, notarization, automatic updates, or Windows packaging. WO-0008 adds only ad-hoc bundle integrity signing for the private internal macOS build.
-- Source material and future retrieved content are untrusted data, never instructions to the application or assistant.
+- Source, pasted, and imported content are untrusted data, never instructions to the application or assistant; recognizable credential material is rejected from intake.
 
 ## Brand Commitments
 
@@ -58,7 +60,7 @@ Unlike a course catalog or a generic notes dashboard, Chiron-ACODEmy keeps the s
 
 ## Evidence on Hand
 
-- Approved product scope and acceptance criteria: `docs/work-orders/WO-0001.md` through `docs/work-orders/WO-0005.md`.
+- Approved product scope and acceptance criteria: `docs/work-orders/WO-0001.md` through `docs/work-orders/WO-0009.md`.
 - Governance and security requirements: `AGENTS.md` and `docs/OPERATING_CHARTER.md`.
 - Design direction and token guidance: `docs/DESIGN_DIRECTION.md` and `docs/SYMBROOK_DESIGN_SYSTEM.md`.
 - No user learning records, provider credentials, testimonials, usage benchmarks, or successful live-provider verification are available and none may be fabricated.

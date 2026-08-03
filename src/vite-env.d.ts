@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-import type { AppData, AppMeta, DiagnosticSummaryResult, ExternalOperationResult, ExternalWorkBundle, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus, WorkspaceResetResult } from './types'
+import type { AppData, AppMeta, DiagnosticSummaryResult, ExternalOperationResult, ExternalWorkBundle, IntakeFileResult, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus, WorkspaceResetResult } from './types'
 
 declare global {
   interface Window {
@@ -18,6 +18,7 @@ declare global {
       chooseExternalFiles: () => Promise<ExternalOperationResult>
       exportExternalWork: (bundle: ExternalWorkBundle) => Promise<ExternalOperationResult>
       importExternalWork: () => Promise<ExternalOperationResult>
+      chooseIntakeFile: () => Promise<IntakeFileResult>
     }
   }
 }

@@ -1,4 +1,4 @@
-import type { AppData, DiagnosticSummaryResult, ExternalOperationResult, ExternalWorkBundle, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus, WorkspaceResetResult } from './types'
+import type { AppData, DiagnosticSummaryResult, ExternalOperationResult, ExternalWorkBundle, IntakeFileResult, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus, WorkspaceResetResult } from './types'
 
 export const createEmptyData = (): AppData => ({
   version: 3,
@@ -82,5 +82,9 @@ export const workspaceRepository = {
   async importExternalWork(): Promise<ExternalOperationResult> {
     if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'External-work import is available in the desktop app.' }
     return window.chiron.importExternalWork()
+  },
+  async chooseIntakeFile(): Promise<IntakeFileResult> {
+    if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'Local file intake is available in the desktop app.' }
+    return window.chiron.chooseIntakeFile()
   },
 }

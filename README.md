@@ -7,6 +7,8 @@ Chiron-ACODEmy is a private, local-first Electron learning workspace for trackin
 The current MVP includes:
 
 - local profile and workspace-entry shell
+- guided real-workspace intake with bulk paste, editable review, duplicate detection, and explicit keep/merge/replace choices
+- bounded local Markdown, TXT, JSON, and CSV intake with no required network or AI parsing
 - create, edit, view, and delete flows for learning paths, sources, knowledge records, and certifications
 - atomic JSON persistence under Electron's per-user application-data directory
 - local context-aware assistant for next work, study planning, skills, sources, gaps, and progress
@@ -29,7 +31,7 @@ The current direct internal build is Chiron-ACODEmy `0.1.0-internal-arm64` for A
 2. Verify the checksum against [`outputs/WO-0008_RELEASE_MANIFEST.md`](outputs/WO-0008_RELEASE_MANIFEST.md).
 3. Open the DMG, drag Chiron-ACODEmy to Applications, and launch it.
 4. Follow the exact installed-app quarantine and launch steps in [`docs/INTERNAL_RELEASE_GUIDE.md`](docs/INTERNAL_RELEASE_GUIDE.md); do not disable Gatekeeper globally.
-5. Choose **Load demo workspace** for the five-minute product path, or set up a personal local workspace.
+5. Choose **Load demo workspace** for the five-minute product path, or choose **Set up my workspace** to turn real goals, courses, resources, tasks, credentials, skills, deadlines, and notes into reviewed local records.
 6. Leave **Local only** enabled to skip provider credentials. Settings can clear the demo, reset all local data, and copy a privacy-safe diagnostic summary.
 
 See the [internal release guide](docs/INTERNAL_RELEASE_GUIDE.md) for installation, demo/reset, provider, diagnostics, issue-reporting, and cleanup instructions. Release owners should use the [internal release checklist](docs/RELEASE_CHECKLIST.md).
@@ -54,7 +56,7 @@ npm run test:e2e
 npm audit --audit-level=moderate
 ```
 
-The Electron workflow tests cover core records, all local assistant actions, provider consent/fallback behavior without a real key, and the external learning punch-out/return workflow. They restart the app to confirm record, session, and conversation persistence.
+The Electron workflow tests cover core records, real-workspace intake and persistence, demo replacement/merge/keep behavior, all local assistant actions, provider consent/fallback behavior without a real key, and the external learning punch-out/return workflow.
 
 ## macOS Installer
 
@@ -83,6 +85,8 @@ Live requests use the configured HTTPS `/v1/chat/completions` endpoint. Before t
 
 External Work stores directory records and session logs, never third-party passwords, cookies, browser sessions, or tokens. Learning sites open through the operating system's default browser after strict HTTPS validation. Referenced evidence files are not copied or read; local absolute paths remain device-local and are removed from external-work exports and imports. Captured notes, summaries, and links are untrusted evidence. A bounded excerpt can enter provider context only under the live-mode and context-consent controls above; file references are never included.
 
+Workspace intake parses guided entries, pasted lists, and supported UTF-8 Markdown/TXT/JSON/CSV files entirely on the device. A review screen shows and permits edits to every staged record before save. Credential-free HTTPS validation, duplicate checks, strict structured-field allowlists, file size/type checks, and recognizable-secret rejection run before persistence. Do not paste passwords, cookies, tokens, private keys, or API keys; heuristic detection cannot prove that arbitrary prose contains no secret. Imported text remains untrusted data and can enter a live-provider request only through the existing bounded context preview and explicit approval.
+
 ## Codex Start Prompt
 
 ```text
@@ -91,4 +95,4 @@ Read AGENTS.md, docs/OPERATING_CHARTER.md, docs/DESIGN_DIRECTION.md, docs/SYMBRO
 
 ## Governance
 
-This repo is governed by work orders and change orders. Implemented scope is recorded in `docs/work-orders/WO-0001.md` through `docs/work-orders/WO-0008.md`.
+This repo is governed by work orders and change orders. Implemented scope is recorded in `docs/work-orders/WO-0001.md` through `docs/work-orders/WO-0009.md`.

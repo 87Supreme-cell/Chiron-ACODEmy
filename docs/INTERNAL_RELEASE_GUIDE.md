@@ -73,9 +73,23 @@ Apple documents this per-app exception in [Safely open apps on your Mac](https:/
 
 Demo records are synthetic and device-local. Loading the demo forces local-only assistant mode and does not use a stored provider key.
 
+## Seed a real local workspace
+
+Choose **Set up my workspace** on first run, or open **Settings → Add real workspace data** later.
+
+1. Choose whether to keep the current workspace, merge unique real records, or replace current/demo records after review.
+2. Add a local profile name and any useful goals, courses/platforms, tasks/projects, HTTPS resources, certifications, skills, deadlines, and notes.
+3. Optionally paste a mixed labelled list or choose one UTF-8 Markdown, TXT, JSON, or CSV file smaller than 512 KB.
+4. Read the parser findings. Duplicates and rejected entries are not staged.
+5. Edit or remove staged records on **Review what Chiron will save**.
+6. Approve the merge or replacement. The Today dashboard and local assistant use the records immediately.
+
+Do not paste passwords, cookies, browser sessions, tokens, private keys, or API keys. Chiron rejects recognizable secret patterns but cannot prove arbitrary prose contains no sensitive information. Files are read only after an explicit picker action; unsupported extensions, symbolic links, oversized files, invalid UTF-8, unsafe URLs, and unknown JSON fields are not imported. Imported text remains untrusted evidence. Live-provider sharing, if separately enabled, still shows its own bounded context review before transmission.
+
 ## Clear demo or reset local data
 
-- **Clear demo workspace:** Settings → Workspace lifecycle → Clear demo workspace → type `CLEAR DEMO`. This removes synthetic workspace records and returns to first run. A separately stored provider key is preserved but disabled.
+- **Clear demo workspace:** Settings → Workspace lifecycle → Clear demo workspace → type `CLEAR DEMO`. This removes records whose synthetic demo identity is tracked by Chiron. A pure demo returns to first run; real records previously merged through intake and their real local profile are preserved. A separately stored provider key is preserved but disabled.
+- **Replace demo with real workspace:** Settings → Workspace lifecycle → Add real workspace data → Replace demo with real workspace. The replacement occurs only after record review, keeps the provider endpoint/model preference, and forces local-only mode with context consent reset.
 - **Reset local workspace:** Settings → Workspace lifecycle → Reset local workspace → type `RESET`. This removes all Chiron workspace records and the encrypted provider key, then returns to first run.
 
 Both actions are intentionally irreversible inside the app. Export any external-work history you need before reset.

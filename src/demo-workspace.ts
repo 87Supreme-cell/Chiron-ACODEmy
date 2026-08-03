@@ -57,8 +57,19 @@ export function createDemoWorkspace(current: AppData, timestamp = new Date()): A
 
 export function clearDemoWorkspace(current: AppData): AppData {
   const empty = createEmptyData()
+  const keepReal = <T extends { id: string }>(records: T[]) => records.filter((record) => !record.id.startsWith('demo-'))
+  const profile = current.profile && !current.profile.id.startsWith('demo-') ? current.profile : null
   return {
     ...empty,
+    onboardingCompleted: Boolean(profile),
+    profile,
+    learningPaths: keepReal(current.learningPaths),
+    sources: keepReal(current.sources),
+    notes: keepReal(current.notes),
+    certifications: keepReal(current.certifications),
+    externalSites: keepReal(current.externalSites),
+    externalSessions: keepReal(current.externalSessions),
+    assistantMessages: keepReal(current.assistantMessages),
     settings: {
       ...empty.settings,
       providerBaseUrl: current.settings.providerBaseUrl,

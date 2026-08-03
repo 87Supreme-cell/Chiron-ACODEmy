@@ -17,6 +17,7 @@ Use this checklist for a future approved release work order. It does not authori
 - [ ] `npm audit --audit-level=moderate` passes or every finding has an approved disposition.
 - [ ] Final credential, private-data, network, updater, and Electron-boundary scans pass.
 - [ ] UI inspection covers the release identity, diagnostics, first run, demo, provider-offline state, and destructive confirmations at supported laptop sizes.
+- [ ] Real-workspace intake covers guided paste, review/edit, duplicate and secret rejection, merge/replace/keep, persistence, and compact layout.
 - [ ] `git diff --check` and scoped final diff review pass.
 
 ## Final artifact gate
@@ -27,6 +28,7 @@ Use this checklist for a future approved release work order. It does not authori
 - [ ] Confirm bundle ID, version/build, minimum macOS, and executable architecture.
 - [ ] Run the packaged application test suite with isolated user data.
 - [ ] Exercise first run, demo load/persistence/clear/reset, local assistant, external capture, and provider-offline behavior.
+- [ ] Exercise real-workspace replacement and merge in the packaged app; confirm new records drive Today and Assistant without a network request.
 - [ ] `codesign --verify --deep --strict --verbose=4` passes for staged, DMG-copied, installed, and downloaded application copies.
 - [ ] Confirm the internal app is fully ad-hoc signed with sealed resources, bound bundle metadata, hardened runtime, expected Electron entitlements, no Apple Team ID, and no notarization claim.
 - [ ] Inspect packaged contents for `.env`, credentials, provider secret files, real workspace data, screenshots, test data, and unexpected update capability.

@@ -4,6 +4,7 @@ const { pathToFileURL } = require('node:url')
 const { createProviderService } = require('./provider.cjs')
 const { createE2ESafeStorage } = require('./e2e-safe-storage.cjs')
 const { createExternalService } = require('./external.cjs')
+const { createIntakeFileService } = require('./intake.cjs')
 const { createJsonStore } = require('./store.cjs')
 const { buildDiagnosticSummary } = require('./diagnostics.cjs')
 
@@ -13,6 +14,7 @@ const isDevelopment = !app.isPackaged && !isE2E
 let store
 let provider
 let external
+let intakeFiles
 
 if (hasIsolatedE2EData) {
   app.setPath('userData', path.resolve(process.env.CHIRON_USER_DATA_DIR))
@@ -73,6 +75,7 @@ function registerIpc() {
   ipcMain.handle('external:choose-files', trustedHandler(() => external.chooseFiles()))
   ipcMain.handle('external:export', trustedHandler((bundle) => external.exportBundle(bundle)))
   ipcMain.handle('external:import', trustedHandler(() => external.importBundle()))
+  ipcMain.handle('intake:choose-file', trustedHandler(() => intakeFiles.chooseFile()))
 }
 
 function createWindow() {
@@ -117,6 +120,7 @@ app.whenReady().then(() => {
     shell: isE2E ? { openExternal: async () => undefined } : shell,
     dialog,
   })
+  intakeFiles = createIntakeFileService({ dialog })
   session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
     const allowed = details.url.startsWith('file://') || details.url.startsWith('devtools://') ||
       (isDevelopment && details.url.startsWith('http://127.0.0.1:5173')) ||
