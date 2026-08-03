@@ -1,4 +1,4 @@
-import type { AppData } from './types'
+import type { AppData, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus } from './types'
 
 export const createEmptyData = (): AppData => ({
   version: 1,
@@ -8,7 +8,14 @@ export const createEmptyData = (): AppData => ({
   notes: [],
   certifications: [],
   assistantMessages: [],
-  settings: { providerMode: 'local', showAssistant: true },
+  settings: {
+    providerMode: 'local',
+    localOnly: true,
+    providerBaseUrl: 'https://api.openai.com/v1',
+    providerModel: 'gpt-4o-mini',
+    providerContextConsentVersion: 0,
+    showAssistant: true,
+  },
   updatedAt: new Date().toISOString(),
 })
 
@@ -29,5 +36,21 @@ export const workspaceRepository = {
   async meta() {
     if (window.chiron) return window.chiron.getAppMeta()
     return { version: 'browser-preview', dataPath: 'Browser preview storage', platform: 'browser' }
+  },
+  async providerStatus(): Promise<ProviderStatus> {
+    if (window.chiron) return window.chiron.getProviderStatus()
+    return { state: 'unconfigured' as const, hasKey: false, secureStorageAvailable: false, message: 'Secure provider storage is available in the desktop app.' }
+  },
+  async saveProviderKey(key: string): Promise<ProviderCompletionResult> {
+    if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'Provider keys can only be saved in the desktop app.' }
+    return window.chiron.saveProviderKey(key)
+  },
+  async deleteProviderKey(): Promise<ProviderCompletionResult> {
+    if (!window.chiron) return { ok: true }
+    return window.chiron.deleteProviderKey()
+  },
+  async completeWithProvider(request: ProviderCompletionRequest): Promise<ProviderCompletionResult> {
+    if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'Live providers are available in the desktop app.' }
+    return window.chiron.completeWithProvider(request)
   },
 }

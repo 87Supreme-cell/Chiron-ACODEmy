@@ -16,6 +16,10 @@ function createDefaultData() {
     assistantMessages: [],
     settings: {
       providerMode: 'local',
+      localOnly: true,
+      providerBaseUrl: 'https://api.openai.com/v1',
+      providerModel: 'gpt-4o-mini',
+      providerContextConsentVersion: 0,
       showAssistant: true,
     },
     updatedAt: new Date().toISOString(),
@@ -60,7 +64,11 @@ function normalizeData(candidate) {
   }
 
   normalized.settings = {
-    providerMode: 'local',
+    providerMode: candidate.settings?.providerMode === 'live' ? 'live' : 'local',
+    localOnly: candidate.settings?.localOnly !== false,
+    providerBaseUrl: cleanText(candidate.settings?.providerBaseUrl, 500) || 'https://api.openai.com/v1',
+    providerModel: cleanText(candidate.settings?.providerModel, 120) || 'gpt-4o-mini',
+    providerContextConsentVersion: candidate.settings?.providerContextConsentVersion === 1 ? 1 : 0,
     showAssistant: candidate.settings?.showAssistant !== false,
   }
   normalized.updatedAt = new Date().toISOString()

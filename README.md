@@ -1,6 +1,6 @@
 # Chiron-ACODEmy
 
-Chiron-ACODEmy is a private, local-first Electron learning workspace for tracking learning paths, registering source material, preserving notes and summaries, recording certification evidence, and turning those records into deterministic offline guidance.
+Chiron-ACODEmy is a private, local-first Electron learning workspace for tracking learning paths, registering source material, preserving notes and summaries, recording certification evidence, and turning those records into grounded guidance.
 
 ## Local MVP
 
@@ -10,11 +10,13 @@ The current MVP includes:
 - create, edit, view, and delete flows for learning paths, sources, knowledge records, and certifications
 - atomic JSON persistence under Electron's per-user application-data directory
 - local context-aware assistant for next work, study planning, skills, sources, gaps, and progress
+- optional OpenAI-compatible live assistant with explicit opt-in, first-request context review, and deterministic fallback
+- OS-backed encrypted provider-key storage in the Electron main process
 - Today recommendations derived from learning progress, source provenance, knowledge links, and skill evidence
 - dark-first Symbrook interface with bundled offline fonts
 - unsigned Apple silicon macOS `.dmg` packaging
 
-No live AI provider, crawler, Coursera integration, credential flow, cloud service, updater, signing, or notarization is enabled.
+Live provider mode is disabled by default and requires a user-supplied key plus explicit context approval. No crawler, Coursera integration, cloud sync, autonomous tools, updater, signing, or notarization is enabled.
 
 ## Development
 
@@ -36,7 +38,7 @@ npm run test:e2e
 npm audit --audit-level=moderate
 ```
 
-The Electron workflow test creates, edits, deletes, searches, exercises all six local assistant actions, verifies dashboard recommendations, restarts the app, and confirms record and conversation persistence.
+The Electron workflow test creates, edits, deletes, searches, exercises all six local assistant actions, verifies provider settings and consent/fallback behavior without a real key, verifies dashboard recommendations, restarts the app, and confirms record and conversation persistence.
 
 ## macOS Installer
 
@@ -50,6 +52,10 @@ The output is written to `release/Chiron-ACODEmy-<version>-arm64.dmg`. The WO-00
 
 The app displays its exact data-file path in Settings. Records are stored in a `workspace.json` file with user-only file permissions. The local profile shell is not password authentication or encryption; protection depends on the signed-in macOS user account.
 
+Provider endpoint, model, mode, and context-consent settings are non-secret and persist in `workspace.json`. The API key is never stored there: Electron encrypts it through the operating system credential service and writes only encrypted bytes to a separate user-only file. The renderer can save or remove a key but cannot read it back. If OS-backed encryption is unavailable, the app refuses to store the key.
+
+Live requests use the configured HTTPS `/v1/chat/completions` endpoint. Before the first request, Chiron shows the destination and every bounded local record selected for transmission. Provider failures, missing keys, invalid configuration, and local-only mode all use the deterministic assistant instead.
+
 ## Codex Start Prompt
 
 ```text
@@ -58,4 +64,4 @@ Read AGENTS.md, docs/OPERATING_CHARTER.md, docs/DESIGN_DIRECTION.md, docs/SYMBRO
 
 ## Governance
 
-This repo is governed by work orders and change orders. The implemented product foundation begins with `docs/work-orders/WO-0001.md`; the current usefulness pass is `docs/work-orders/WO-0002.md`.
+This repo is governed by work orders and change orders. The implemented product foundation begins with `docs/work-orders/WO-0001.md`, the local usefulness pass is `docs/work-orders/WO-0002.md`, and guarded provider wiring is `docs/work-orders/WO-0003.md`.

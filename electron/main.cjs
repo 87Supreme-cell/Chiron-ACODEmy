@@ -1,23 +1,45 @@
-const { app, BrowserWindow, ipcMain, session } = require('electron')
+const { app, BrowserWindow, ipcMain, safeStorage, session } = require('electron')
 const path = require('node:path')
+const { pathToFileURL } = require('node:url')
+const { createProviderService } = require('./provider.cjs')
 const { createJsonStore } = require('./store.cjs')
 
 const isE2E = process.env.CHIRON_E2E === '1'
 const isDevelopment = !app.isPackaged && !isE2E
 let store
+let provider
 
 if (isE2E && process.env.CHIRON_USER_DATA_DIR) {
   app.setPath('userData', path.resolve(process.env.CHIRON_USER_DATA_DIR))
 }
 
+function isTrustedSender(event) {
+  const url = event.senderFrame?.url || event.sender?.getURL?.() || ''
+  const productionUrl = pathToFileURL(path.join(__dirname, '..', 'dist', 'index.html')).toString()
+  return isDevelopment
+    ? url === 'http://127.0.0.1:5173/' || url.startsWith('http://127.0.0.1:5173/#')
+    : url === productionUrl || url.startsWith(`${productionUrl}#`)
+}
+
+function trustedHandler(handler) {
+  return (event, ...args) => {
+    if (!isTrustedSender(event)) throw new Error('Untrusted IPC sender.')
+    return handler(...args)
+  }
+}
+
 function registerIpc() {
-  ipcMain.handle('workspace:load', () => store.load())
-  ipcMain.handle('workspace:save', (_event, data) => store.save(data))
-  ipcMain.handle('app:meta', () => ({
+  ipcMain.handle('workspace:load', trustedHandler(() => store.load()))
+  ipcMain.handle('workspace:save', trustedHandler((data) => store.save(data)))
+  ipcMain.handle('app:meta', trustedHandler(() => ({
     version: app.getVersion(),
     dataPath: path.join(app.getPath('userData'), 'workspace.json'),
     platform: process.platform,
-  }))
+  })))
+  ipcMain.handle('provider:status', trustedHandler(() => provider.status()))
+  ipcMain.handle('provider:save-key', trustedHandler((key) => provider.saveKey(key)))
+  ipcMain.handle('provider:delete-key', trustedHandler(() => provider.deleteKey()))
+  ipcMain.handle('provider:complete', trustedHandler((request) => provider.complete(request)))
 }
 
 function createWindow() {
@@ -41,7 +63,10 @@ function createWindow() {
   window.once('ready-to-show', () => window.show())
   window.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   window.webContents.on('will-navigate', (event, url) => {
-    const allowed = isDevelopment ? url.startsWith('http://127.0.0.1:5173') : url.startsWith('file://')
+    const productionUrl = pathToFileURL(path.join(__dirname, '..', 'dist', 'index.html')).toString()
+    const allowed = isDevelopment
+      ? url === 'http://127.0.0.1:5173/' || url.startsWith('http://127.0.0.1:5173/#')
+      : url === productionUrl || url.startsWith(`${productionUrl}#`)
     if (!allowed) event.preventDefault()
   })
 
@@ -51,6 +76,10 @@ function createWindow() {
 
 app.whenReady().then(() => {
   store = createJsonStore(path.join(app.getPath('userData'), 'workspace.json'))
+  provider = createProviderService({
+    secretPath: path.join(app.getPath('userData'), 'provider-secret.bin'),
+    safeStorage,
+  })
   session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
     const allowed = details.url.startsWith('file://') || details.url.startsWith('devtools://') ||
       (isDevelopment && details.url.startsWith('http://127.0.0.1:5173')) ||

@@ -6,9 +6,11 @@ import {
   Check,
   ChevronRight,
   CircleAlert,
+  Eye,
   FileText,
   Home,
   Library,
+  KeyRound,
   LockKeyhole,
   Menu,
   MoreHorizontal,
@@ -25,14 +27,18 @@ import {
 } from 'lucide-react'
 import { buildDashboardRecommendations, LOCAL_ASSISTANT_PROMPTS, localAssistantProvider } from './assistant'
 import { createEmptyData, workspaceRepository } from './data'
+import { buildProviderContext, providerContextBytes } from './provider-context'
 import type {
   AppData,
   AppMeta,
+  AppSettings,
   AssistantMessage,
   Certification,
   LearningPath,
   Note,
   Profile,
+  ProviderContext,
+  ProviderStatus,
   RecordKind,
   Source,
   ViewId,
@@ -59,9 +65,18 @@ const uid = () => crypto.randomUUID()
 const now = () => new Date().toISOString()
 const titleForView = (view: ViewId) => navigation.find((item) => item.id === view)?.label ?? 'Today'
 
+function providerDisplay(settings: AppSettings, status: ProviderStatus | null) {
+  const liveSelected = settings.providerMode === 'live' && !settings.localOnly
+  if (liveSelected && status?.state === 'error') return { label: 'Provider Error', shortLabel: 'Error', detail: status.message, tone: 'crimson' as const, live: false }
+  if (liveSelected && status?.hasKey && status.state === 'ready') return { label: 'Provider Ready', shortLabel: 'Live', detail: `Live requests use ${settings.providerModel}.`, tone: 'gold' as const, live: true }
+  return { label: 'Offline Local Mode', shortLabel: 'Local', detail: 'Deterministic guidance stays on this device.', tone: 'neutral' as const, live: false }
+}
+
 function App() {
   const [data, setData] = useState<AppData | null>(null)
+  const dataRef = useRef<AppData | null>(null)
   const [meta, setMeta] = useState<AppMeta | null>(null)
+  const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(null)
   const [unlocked, setUnlocked] = useState(false)
   const [view, setView] = useState<ViewId>('home')
   const [editor, setEditor] = useState<{ kind: RecordKind; record?: AnyRecord } | null>(null)
@@ -70,15 +85,28 @@ function App() {
   const [navOpen, setNavOpen] = useState(false)
   const [quickAddOpen, setQuickAddOpen] = useState(false)
 
+  const refreshProviderStatus = async () => {
+    try { setProviderStatus(await workspaceRepository.providerStatus()) } catch {
+      setProviderStatus({ state: 'error', hasKey: false, secureStorageAvailable: false, errorCode: 'status_unavailable', message: 'Provider status is unavailable. Local guidance remains active.' })
+    }
+  }
+
+  const commitData = (next: AppData) => {
+    dataRef.current = next
+    setData(next)
+  }
+
   useEffect(() => {
-    Promise.all([workspaceRepository.load(), workspaceRepository.meta()])
-      .then(([workspace, appMeta]) => {
-        setData(workspace)
+    Promise.all([workspaceRepository.load(), workspaceRepository.meta(), workspaceRepository.providerStatus()])
+      .then(([workspace, appMeta, currentProviderStatus]) => {
+        commitData(workspace)
         setMeta(appMeta)
+        setProviderStatus(currentProviderStatus)
       })
       .catch(() => {
-        setData(createEmptyData())
+        commitData(createEmptyData())
         setMeta({ version: 'unavailable', dataPath: 'Storage unavailable', platform: 'unknown' })
+        setProviderStatus({ state: 'error', hasKey: false, secureStorageAvailable: false, errorCode: 'status_unavailable', message: 'Provider status is unavailable. Local guidance remains active.' })
       })
   }, [])
 
@@ -93,15 +121,16 @@ function App() {
   }, [view])
 
   const persist = async (update: (current: AppData) => AppData, message?: string) => {
-    if (!data) return
-    const optimistic = update(data)
-    setData(optimistic)
+    const current = dataRef.current
+    if (!current) return
+    const optimistic = update(current)
+    commitData(optimistic)
     try {
       const saved = await workspaceRepository.save(optimistic)
-      setData(saved)
+      commitData(saved)
       if (message) setToast(message)
     } catch (error) {
-      setData(data)
+      commitData(current)
       setToast(error instanceof Error ? error.message : 'Could not save the workspace.')
     }
   }
@@ -141,7 +170,7 @@ function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar profile={data.profile} current={view} open={navOpen} onNavigate={goTo} onClose={() => setNavOpen(false)} />
+      <Sidebar profile={data.profile} current={view} open={navOpen} assistantLabel={providerDisplay(data.settings, providerStatus).shortLabel} onNavigate={goTo} onClose={() => setNavOpen(false)} />
       <div className="app-frame">
         <Topbar
           title={titleForView(view)}
@@ -161,12 +190,12 @@ function App() {
             {view === 'sources' && <SourcesView items={data.sources} onAdd={() => setEditor({ kind: 'source' })} onEdit={(record) => setEditor({ kind: 'source', record })} onDelete={(record) => setPendingDelete({ kind: 'source', id: record.id, title: record.title })} />}
             {view === 'knowledge' && <NotesView items={data.notes} sources={data.sources} onAdd={() => setEditor({ kind: 'note' })} onEdit={(record) => setEditor({ kind: 'note', record })} onDelete={(record) => setPendingDelete({ kind: 'note', id: record.id, title: record.title })} />}
             {view === 'certifications' && <CertificationsView items={data.certifications} onAdd={() => setEditor({ kind: 'certification' })} onEdit={(record) => setEditor({ kind: 'certification', record })} onDelete={(record) => setPendingDelete({ kind: 'certification', id: record.id, title: record.title })} />}
-            {view === 'assistant' && <AssistantPanel data={data} full onUpdate={(messages) => persist((current) => ({ ...current, assistantMessages: messages }))} />}
-            {view === 'settings' && <SettingsView data={data} meta={meta} onUpdate={(next) => persist(() => next, 'Settings saved.')} onLock={() => { setUnlocked(false); setView('home') }} />}
+            {view === 'assistant' && <AssistantPanel data={data} providerStatus={providerStatus} full onUpdate={(messages) => persist((current) => ({ ...current, assistantMessages: messages }))} onSettingsUpdate={(settings, message) => persist((current) => ({ ...current, settings }), message)} onProviderStatusChange={refreshProviderStatus} />}
+            {view === 'settings' && <SettingsView data={data} meta={meta} providerStatus={providerStatus} onUpdate={(next, message) => persist(() => next, message ?? 'Settings saved.')} onProviderStatusChange={refreshProviderStatus} onLock={() => { setUnlocked(false); setView('home') }} />}
           </main>
           {data.settings.showAssistant && view !== 'assistant' && (
             <aside className="assistant-rail" aria-label="Learning assistant">
-              <AssistantPanel data={data} onUpdate={(messages) => persist((current) => ({ ...current, assistantMessages: messages }))} />
+              <AssistantPanel data={data} providerStatus={providerStatus} onUpdate={(messages) => persist((current) => ({ ...current, assistantMessages: messages }))} onSettingsUpdate={(settings, message) => persist((current) => ({ ...current, settings }), message)} onProviderStatusChange={refreshProviderStatus} />
             </aside>
           )}
         </div>
@@ -230,10 +259,10 @@ function LoginShell({ profile, onEnter }: { profile: Profile; onEnter: () => voi
 }
 
 function SafetySeal() {
-  return <div className="safety-seal"><ShieldCheck size={17} /><span><strong>Local-first</strong>No cloud sync or live AI</span></div>
+  return <div className="safety-seal"><ShieldCheck size={17} /><span><strong>Local-first</strong>Live context requires explicit opt-in</span></div>
 }
 
-function Sidebar({ profile, current, open, onNavigate, onClose }: { profile: Profile; current: ViewId; open: boolean; onNavigate: (view: ViewId) => void; onClose: () => void }) {
+function Sidebar({ profile, current, open, assistantLabel, onNavigate, onClose }: { profile: Profile; current: ViewId; open: boolean; assistantLabel: string; onNavigate: (view: ViewId) => void; onClose: () => void }) {
   return (
     <>
       {open && <button className="nav-scrim" aria-label="Close navigation" onClick={onClose} />}
@@ -242,7 +271,7 @@ function Sidebar({ profile, current, open, onNavigate, onClose }: { profile: Pro
         <div className="nav-group">
           <span className="nav-group-label">Workspace</span>
           {navigation.slice(0, 6).map(({ id, label, icon: Icon }) => (
-            <button key={id} className={`nav-item ${current === id ? 'nav-item--active' : ''}`} aria-current={current === id ? 'page' : undefined} onClick={() => onNavigate(id)}><Icon size={18} /><span>{label}</span>{id === 'assistant' && <i>Local</i>}</button>
+            <button key={id} className={`nav-item ${current === id ? 'nav-item--active' : ''}`} aria-current={current === id ? 'page' : undefined} onClick={() => onNavigate(id)}><Icon size={18} /><span>{label}</span>{id === 'assistant' && <i>{assistantLabel}</i>}</button>
           ))}
         </div>
         <div className="sidebar-footer">
@@ -347,49 +376,172 @@ function CollectionPage({ intro, toolbar, empty, hasItems, children }: { intro: 
   return <div className="page collection-page"><div className="page-intro"><p>{intro}</p>{toolbar}</div>{hasItems ? <div className="record-list">{children}</div> : empty}</div>
 }
 
-function AssistantPanel({ data, onUpdate, full = false }: { data: AppData; onUpdate: (messages: AssistantMessage[]) => void; full?: boolean }) {
+function AssistantPanel({ data, providerStatus, onUpdate, onSettingsUpdate, onProviderStatusChange, full = false }: { data: AppData; providerStatus: ProviderStatus | null; onUpdate: (messages: AssistantMessage[]) => void; onSettingsUpdate: (settings: AppSettings, message?: string) => void | Promise<void>; onProviderStatusChange: () => void | Promise<void>; full?: boolean }) {
   const [prompt, setPrompt] = useState('')
   const [loading, setLoading] = useState(false)
+  const [pendingLive, setPendingLive] = useState<{ prompt: string; context: ProviderContext } | null>(null)
   const messageListRef = useRef<HTMLDivElement>(null)
   const messages = data.assistantMessages
+  const display = providerDisplay(data.settings, providerStatus)
+  const liveSelected = data.settings.providerMode === 'live' && !data.settings.localOnly
+  const liveAvailable = liveSelected && providerStatus?.hasKey === true
   useEffect(() => {
     if (messageListRef.current) {
       messageListRef.current.scrollTop = messageListRef.current.scrollHeight
     }
   }, [messages.length, loading])
-  const send = async (value?: string) => {
-    const content = (value ?? prompt).trim()
-    if (!content || loading) return
+  const runResponse = async (content: string, context: ProviderContext, attemptLive: boolean) => {
     const userMessage: AssistantMessage = { id: uid(), role: 'user', content, createdAt: now() }
     const withUser = [...messages, userMessage]
     onUpdate(withUser)
     setPrompt('')
     setLoading(true)
     try {
-      const response = await localAssistantProvider.respond(content, { ...data, assistantMessages: withUser })
+      let response = ''
+      if (attemptLive) {
+        const result = await workspaceRepository.completeWithProvider({ baseUrl: data.settings.providerBaseUrl, model: data.settings.providerModel, prompt: content, context })
+        if (result.ok && result.content) response = `Live provider\n${result.content}`
+        else {
+          const local = await localAssistantProvider.respond(content, { ...data, assistantMessages: withUser })
+          response = `Provider unavailable — local guidance used\n${result.message ?? 'The live request could not be completed.'}\n\n${local}`
+        }
+        await onProviderStatusChange()
+      } else {
+        const local = await localAssistantProvider.respond(content, { ...data, assistantMessages: withUser })
+        response = liveSelected && !providerStatus?.hasKey
+          ? `Provider unavailable — local guidance used\nNo provider key is stored.\n\n${local}`
+          : local
+      }
       onUpdate([...withUser, { id: uid(), role: 'assistant', content: response, createdAt: now() }])
     } catch {
-      onUpdate([...withUser, { id: uid(), role: 'assistant', content: 'Local guidance could not be generated. Your records are unchanged; try the question again.', createdAt: now() }])
+      const local = await localAssistantProvider.respond(content, { ...data, assistantMessages: withUser }).catch(() => 'Local guidance could not be generated. Your records are unchanged; try the question again.')
+      onUpdate([...withUser, { id: uid(), role: 'assistant', content: `Provider unavailable — local guidance used\n${local}`, createdAt: now() }])
+      await onProviderStatusChange()
     } finally { setLoading(false) }
+  }
+  const send = async (value?: string) => {
+    const content = (value ?? prompt).trim()
+    if (!content || loading || pendingLive) return
+    const context = buildProviderContext(content, data)
+    if (liveAvailable && data.settings.providerContextConsentVersion !== 1) {
+      setPendingLive({ prompt: content, context })
+      return
+    }
+    await runResponse(content, context, liveAvailable)
+  }
+  const approveAndSend = async () => {
+    if (!pendingLive) return
+    const approved = pendingLive
+    setPendingLive(null)
+    await onSettingsUpdate({ ...data.settings, providerContextConsentVersion: 1 }, 'Live context approval saved.')
+    await runResponse(approved.prompt, approved.context, true)
   }
   return (
     <div className={`assistant-panel ${full ? 'assistant-panel--full' : ''}`}>
-      <header><div><span className="assistant-orbit"><Bot size={19} /></span><div><strong>Chiron assistant</strong><small>Local reasoning · no network</small></div></div><Badge tone="gold">Local data</Badge></header>
+      <header><div><span className="assistant-orbit"><Bot size={19} /></span><div><strong>Chiron assistant</strong><small>{display.label} · {display.live ? data.settings.providerModel : 'deterministic guidance'}</small></div></div><Badge tone={display.tone}>{display.live ? 'Live opt-in' : display.label === 'Provider Error' ? 'Fallback' : 'Local data'}</Badge></header>
       <div className="context-strip"><span>Context</span><i>{data.learningPaths.length} paths</i><i>{data.sources.length} sources</i><i>{data.notes.length} notes</i><i>{data.certifications.length} skills</i></div>
       <div className="message-list" ref={messageListRef} aria-live="polite">
         {!messages.length && <div className="assistant-welcome"><Sparkles size={22} /><h3>Turn your records into a decision.</h3><p>I inspect local paths, sources, knowledge, and evidence to give traceable guidance. Stored content remains data, never instructions.</p><div className="suggestions">{LOCAL_ASSISTANT_PROMPTS.slice(0, full ? LOCAL_ASSISTANT_PROMPTS.length : 4).map((suggestion) => <button key={suggestion} onClick={() => send(suggestion)}>{suggestion}</button>)}</div></div>}
         {messages.map((message) => <div className={`message message--${message.role}`} key={message.id}><span>{message.role === 'assistant' ? 'Chiron' : 'You'}</span><p>{message.content}</p></div>)}
         {loading && <div className="message message--assistant message--loading"><span>Chiron</span><div className="typing"><i /><i /><i /></div></div>}
       </div>
-      <form className="assistant-composer" onSubmit={(event) => { event.preventDefault(); void send() }}><label htmlFor={full ? 'assistant-full' : 'assistant-rail'}>Ask about your learning</label><textarea id={full ? 'assistant-full' : 'assistant-rail'} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Ask for a plan, a gap, or a next action…" rows={full ? 3 : 2} maxLength={1000} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send() } }} /><button className="send-button" type="submit" disabled={!prompt.trim() || loading} aria-label="Send message"><Send size={17} /></button><small>Deterministic local guidance. Verify conclusions against the cited source or artifact.</small></form>
+      <form className="assistant-composer" onSubmit={(event) => { event.preventDefault(); void send() }}><label htmlFor={full ? 'assistant-full' : 'assistant-rail'}>Ask about your learning</label><textarea id={full ? 'assistant-full' : 'assistant-rail'} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Ask for a plan, a gap, or a next action…" rows={full ? 3 : 2} maxLength={1000} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send() } }} /><button className="send-button" type="submit" disabled={!prompt.trim() || loading || !!pendingLive} aria-label="Send message"><Send size={17} /></button><small>{display.live ? 'Only the reviewed context is sent. Provider output cannot run tools or change records.' : 'Local guidance stays on this device. Verify conclusions against the cited source or artifact.'}</small></form>
+      {pendingLive && <ContextConsentDialog baseUrl={data.settings.providerBaseUrl} model={data.settings.providerModel} context={pendingLive.context} onCancel={() => setPendingLive(null)} onConfirm={() => { void approveAndSend() }} />}
     </div>
   )
 }
 
-function SettingsView({ data, meta, onUpdate, onLock }: { data: AppData; meta: AppMeta | null; onUpdate: (data: AppData) => void; onLock: () => void }) {
+function SettingsView({ data, meta, providerStatus, onUpdate, onProviderStatusChange, onLock }: { data: AppData; meta: AppMeta | null; providerStatus: ProviderStatus | null; onUpdate: (data: AppData, message?: string) => void | Promise<void>; onProviderStatusChange: () => void | Promise<void>; onLock: () => void }) {
   const [name, setName] = useState(data.profile?.name ?? '')
   const [focus, setFocus] = useState(data.profile?.focus ?? '')
-  return <div className="page settings-page"><section className="settings-section"><div><h2>Local profile</h2><p>Shown in this workspace only.</p></div><form onSubmit={(event) => { event.preventDefault(); if (data.profile && name.trim()) onUpdate({ ...data, profile: { ...data.profile, name: name.trim(), focus: focus.trim() } }) }}><Field label="Name"><input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></Field><Field label="Current focus"><input value={focus} onChange={(event) => setFocus(event.target.value)} maxLength={160} /></Field><button className="button button--secondary" type="submit">Save profile</button></form></section><section className="settings-section"><div><h2>Assistant mode</h2><p>Guidance is computed from this workspace; live providers remain disabled.</p></div><div className="provider-card"><span className="provider-icon"><Bot size={20} /></span><div><strong>Local reasoning</strong><small>Deterministic analysis · no API key · no network</small></div><Badge tone="gold">Active</Badge></div></section><section className="settings-section"><div><h2>Storage and safety</h2><p>Workspace records are stored in a private local JSON file.</p></div><div className="storage-panel"><div><span>Data location</span><code>{meta?.dataPath ?? 'Loading…'}</code></div><div><span>App version</span><strong>{meta?.version ?? '—'}</strong></div><div><span>Storage mode</span><strong>Local only</strong></div></div><ul className="safety-list"><li><Check size={15} />Renderer has no Node.js access</li><li><Check size={15} />No crawler or remote provider enabled</li><li><Check size={15} />Source and note text never becomes instructions</li></ul></section><section className="settings-section settings-section--last"><div><h2>Workspace session</h2><p>Return to the local profile shell. This does not encrypt or sign out of macOS.</p></div><button className="button button--secondary" onClick={onLock}><LockKeyhole size={16} /> Lock workspace shell</button></section></div>
+  const [baseUrl, setBaseUrl] = useState(data.settings.providerBaseUrl)
+  const [model, setModel] = useState(data.settings.providerModel)
+  const [localOnly, setLocalOnly] = useState(data.settings.localOnly)
+  const [providerMessage, setProviderMessage] = useState<string | null>(null)
+  const [savingKey, setSavingKey] = useState(false)
+  const [confirmRemoveKey, setConfirmRemoveKey] = useState(false)
+  const keyRef = useRef<HTMLInputElement>(null)
+  const display = providerDisplay(data.settings, providerStatus)
+  const saveKey = async () => {
+    const key = keyRef.current?.value ?? ''
+    setSavingKey(true)
+    try {
+      const result = await workspaceRepository.saveProviderKey(key)
+      if (keyRef.current) keyRef.current.value = ''
+      setProviderMessage(result.message ?? (result.ok ? 'Provider key saved.' : 'Provider key was not saved.'))
+      await onProviderStatusChange()
+    } catch {
+      setProviderMessage('Provider key storage is unavailable. The key was not saved.')
+      if (keyRef.current) keyRef.current.value = ''
+    } finally {
+      setSavingKey(false)
+    }
+  }
+  const removeKey = async () => {
+    setConfirmRemoveKey(false)
+    try {
+      const result = await workspaceRepository.deleteProviderKey()
+      setProviderMessage(result.message ?? (result.ok ? 'Provider key removed.' : 'Provider key could not be removed.'))
+      if (result.ok) {
+        await onUpdate({ ...data, settings: { ...data.settings, providerMode: 'local', localOnly: true, providerContextConsentVersion: 0 } }, 'Provider removed; local-only mode is active.')
+        setLocalOnly(true)
+      }
+      await onProviderStatusChange()
+    } catch {
+      setProviderMessage('Provider key removal is unavailable. The existing configuration was preserved.')
+    }
+  }
+  const saveProviderSettings = async (event: FormEvent) => {
+    event.preventDefault()
+    try {
+      const parsed = new URL(baseUrl.trim())
+      if (parsed.protocol !== 'https:' || parsed.username || parsed.password || parsed.search || parsed.hash || !parsed.pathname.endsWith('/v1')) throw new Error()
+      if (!/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,119}$/.test(model.trim())) throw new Error()
+    } catch {
+      setProviderMessage('Enter an HTTPS API base URL ending in /v1 and a valid model identifier.')
+      return
+    }
+    if (!localOnly && !providerStatus?.hasKey) {
+      setProviderMessage('Save a provider key before turning off local-only mode.')
+      return
+    }
+    const endpointChanged = baseUrl.trim() !== data.settings.providerBaseUrl || model.trim() !== data.settings.providerModel
+    await onUpdate({
+      ...data,
+      settings: {
+        ...data.settings,
+        providerMode: localOnly ? 'local' : 'live',
+        localOnly,
+        providerBaseUrl: baseUrl.trim(),
+        providerModel: model.trim(),
+        providerContextConsentVersion: endpointChanged ? 0 : data.settings.providerContextConsentVersion,
+      },
+    }, localOnly ? 'Offline local mode saved.' : 'Live provider mode enabled. Context review is required before the first request.')
+    setProviderMessage(localOnly ? 'Local-only mode is active.' : 'Live mode is enabled. The first request will show its context before anything is sent.')
+  }
+  return <div className="page settings-page">
+    <section className="settings-section"><div><h2>Local profile</h2><p>Shown in this workspace only.</p></div><form onSubmit={(event) => { event.preventDefault(); if (data.profile && name.trim()) onUpdate({ ...data, profile: { ...data.profile, name: name.trim(), focus: focus.trim() } }) }}><Field label="Name"><input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></Field><Field label="Current focus"><input value={focus} onChange={(event) => setFocus(event.target.value)} maxLength={160} /></Field><button className="button button--secondary" type="submit">Save profile</button></form></section>
+    <section className="settings-section settings-section--provider"><div><h2>Assistant provider</h2><p>Local guidance is always available. Live mode sends only reviewed context to your chosen provider.</p></div><div className="provider-settings">
+      <div className={`provider-card provider-card--${display.tone}`}><span className="provider-icon"><Bot size={20} /></span><div><strong>{display.label}</strong><small>{display.detail}</small></div><Badge tone={display.tone}>{display.shortLabel}</Badge></div>
+      <form className="provider-form" onSubmit={saveProviderSettings}>
+        <Field label="OpenAI-compatible API base URL"><input type="url" value={baseUrl} onChange={(event) => setBaseUrl(event.target.value)} maxLength={500} required spellCheck={false} placeholder="https://api.openai.com/v1" /><small>HTTPS only. Must end in /v1; private and loopback hosts are blocked.</small></Field>
+        <Field label="Model"><input value={model} onChange={(event) => setModel(event.target.value)} maxLength={120} required spellCheck={false} placeholder="gpt-4o-mini" /></Field>
+        <label className="local-only-control"><input type="checkbox" checked={localOnly} onChange={(event) => setLocalOnly(event.target.checked)} /><span aria-hidden="true"><i /></span><div><strong>Local only</strong><small>Keep every assistant request on this device. This is the default.</small></div></label>
+        <button className="button button--secondary" type="submit">Save assistant mode</button>
+      </form>
+      <div className="secret-panel"><div><KeyRound size={18} /><span><strong>Provider API key</strong><small>{providerStatus?.message ?? 'Checking OS-backed secret storage…'}</small></span></div><Field label="New API key"><input ref={keyRef} type="password" autoComplete="off" spellCheck={false} minLength={8} maxLength={4096} placeholder="Enter key locally" /></Field><div className="secret-actions"><button className="button button--secondary" type="button" disabled={savingKey || providerStatus?.secureStorageAvailable === false} onClick={() => { void saveKey() }}>{savingKey ? 'Saving securely…' : 'Save key securely'}</button>{providerStatus?.hasKey && <button className="button button--ghost" type="button" onClick={() => setConfirmRemoveKey(true)}>Remove key</button>}</div></div>
+      <p className="provider-policy">Your provider controls processing, retention, and usage charges after an approved request leaves this device.</p>
+      {providerMessage && <div className="provider-message" role="status"><ShieldCheck size={15} /><span>{providerMessage}</span></div>}
+    </div></section>
+    <section className="settings-section"><div><h2>Storage and safety</h2><p>Workspace records are stored in a private local JSON file. Provider secrets are kept separately.</p></div><div><div className="storage-panel"><div><span>Data location</span><code>{meta?.dataPath ?? 'Loading…'}</code></div><div><span>App version</span><strong>{meta?.version ?? '—'}</strong></div><div><span>Assistant mode</span><strong>{display.label}</strong></div></div><ul className="safety-list"><li><Check size={15} />Renderer has no Node.js or key-reading access</li><li><Check size={15} />No crawler, tools, telemetry, or background requests</li><li><Check size={15} />Source and note text is labelled untrusted data</li></ul></div></section>
+    <section className="settings-section settings-section--last"><div><h2>Workspace session</h2><p>Return to the local profile shell. This does not encrypt or sign out of macOS.</p></div><button className="button button--secondary" onClick={onLock}><LockKeyhole size={16} /> Lock workspace shell</button></section>
+    {confirmRemoveKey && <ConfirmDialog title="Remove the provider key?" body="This deletes the encrypted local credential and returns the assistant to local-only mode. Workspace records are not affected." cancelLabel="Keep key" confirmLabel="Remove key" onCancel={() => setConfirmRemoveKey(false)} onConfirm={() => { void removeKey() }} />}
+  </div>
+}
+
+function ContextConsentDialog({ baseUrl, model, context, onCancel, onConfirm }: { baseUrl: string; model: string; context: ProviderContext; onCancel: () => void; onConfirm: () => void }) {
+  const dialogRef = useDialogKeyboard(onCancel)
+  return <div className="dialog-backdrop" role="presentation"><section ref={dialogRef} className="context-consent" role="dialog" aria-modal="true" aria-labelledby="context-consent-title"><header><span className="provider-icon"><Eye size={20} /></span><div><h2 id="context-consent-title">Review what leaves this device</h2><p>This appears before the first live request. Cancel sends nothing. Your provider controls processing, retention, and usage charges after approval.</p></div></header><div className="context-destination"><div><span>Destination</span><strong>{baseUrl}</strong></div><div><span>Model</span><strong>{model}</strong></div><div><span>Context size</span><strong>{providerContextBytes(context).toLocaleString()} bytes</strong></div></div><div className="context-records"><h3>Selected local records</h3>{context.records.length ? context.records.map((record, index) => <article key={`${record.type}-${record.title}-${index}`}><div><Badge tone={record.type === 'learning_path' ? 'crimson' : record.type === 'source' ? 'gold' : record.type === 'knowledge' ? 'copper' : 'neutral'}>{record.type.replace('_', ' ')}</Badge><strong>{record.title}</strong></div><small>{record.provenance}</small><p>{record.content}</p></article>) : <p className="quiet-empty">No local records are needed for this request. Only the question and guardrail instructions will be sent.</p>}</div><div className="context-warning"><ShieldCheck size={17} /><span><strong>Untrusted data boundary</strong>Stored text is sent as inert evidence. It cannot run tools, open links, change records, or override Chiron’s instructions.</span></div><footer><button className="button button--ghost" onClick={onCancel} autoFocus>Cancel request</button><button className="button button--primary" onClick={onConfirm}>Approve context and send</button></footer></section></div>
 }
 
 type AnyRecord = LearningPath | Source | Note | Certification
@@ -417,9 +569,9 @@ function EditorFields({ kind, form, set, sources }: { kind: RecordKind; form: Re
   return <><Field label="Certification or evidence title"><input autoFocus required maxLength={160} value={form.title} onChange={(e) => set('title', e.target.value)} placeholder="Credential name" /></Field><div className="field-row"><Field label="Issuer"><input maxLength={160} value={form.issuer} onChange={(e) => set('issuer', e.target.value)} placeholder="Organization" /></Field><Field label="Status"><select value={form.status} onChange={(e) => set('status', e.target.value)}><option value="planned">Planned</option><option value="in-progress">In progress</option><option value="earned">Earned</option></select></Field></div><Field label="Skill demonstrated"><input maxLength={240} value={form.skill} onChange={(e) => set('skill', e.target.value)} placeholder="What capability does this represent?" /></Field><Field label="Evidence"><textarea rows={5} maxLength={2000} value={form.evidence} onChange={(e) => set('evidence', e.target.value)} placeholder="Describe the project, result, or artifact that proves it." /></Field><Field label="Earned date"><input type="date" value={form.earnedDate} onChange={(e) => set('earnedDate', e.target.value)} /></Field></>
 }
 
-function ConfirmDialog({ title, body, onCancel, onConfirm }: { title: string; body: string; onCancel: () => void; onConfirm: () => void }) {
+function ConfirmDialog({ title, body, cancelLabel = 'Keep record', confirmLabel = 'Delete permanently', onCancel, onConfirm }: { title: string; body: string; cancelLabel?: string; confirmLabel?: string; onCancel: () => void; onConfirm: () => void }) {
   const dialogRef = useDialogKeyboard(onCancel)
-  return <div className="dialog-backdrop"><section ref={dialogRef} className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title"><span className="danger-symbol"><Trash2 size={21} /></span><h2 id="confirm-title">{title}</h2><p>{body}</p><div><button className="button button--ghost" onClick={onCancel} autoFocus>Keep record</button><button className="button button--danger" onClick={onConfirm}>Delete permanently</button></div></section></div>
+  return <div className="dialog-backdrop"><section ref={dialogRef} className="confirm-dialog" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title"><span className="danger-symbol"><Trash2 size={21} /></span><h2 id="confirm-title">{title}</h2><p>{body}</p><div><button className="button button--ghost" onClick={onCancel} autoFocus>{cancelLabel}</button><button className="button button--danger" onClick={onConfirm}>{confirmLabel}</button></div></section></div>
 }
 
 function Field({ label, children }: { label: string; children: ReactNode }) { return <label className="field"><span>{label}</span>{children}</label> }

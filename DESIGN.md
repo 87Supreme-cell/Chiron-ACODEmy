@@ -245,7 +245,9 @@ Persistent desktop navigation uses predictable icon-and-label rows. The active i
 
 ### Assistant Panel
 
-The assistant is a first-class workspace rail, not a pasted chat widget. A gold orbit, local-reasoning status, and a horizontal context strip establish what it can see. Assistant messages use neutral graphite; user messages use a restrained crimson tint and mirrored corner shape. Six suggested prompts expose the supported student decisions without implying open-ended model intelligence. The composer states that guidance is deterministic and must be verified against source evidence; loading is communicated through a small gold-shifting typing indicator and an `aria-live` message region.
+The assistant is a first-class workspace rail, not a pasted chat widget. A gold orbit, an explicit Offline Local Mode / Provider Ready / Provider Error status, and a horizontal context strip establish what it can see and whether data can leave the device. Assistant messages use neutral graphite; user messages use a restrained crimson tint and mirrored corner shape. Six suggested prompts expose the supported student decisions. The composer states whether guidance is local or live and preserves the evidence caveat; loading is communicated through a small gold-shifting typing indicator and an `aria-live` message region.
+
+Provider configuration belongs in the ruled Settings workspace. The local-only switch is on by default, the key field is never repopulated, and OS-backed storage state is written plainly. Before the first live request, a modal authority surface shows the exact destination, model, byte count, and bounded record excerpts. Record previews remain open ruled rows inside the dialog rather than nested cards; gold identifies the untrusted-data boundary and crimson remains reserved for the final send action.
 
 ### Dialogs, Toasts, and Empty States
 

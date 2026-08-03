@@ -25,7 +25,14 @@ describe('local JSON store', () => {
       notes: [],
       certifications: [],
       assistantMessages: [],
-      settings: { providerMode: 'local', showAssistant: true },
+      settings: {
+        providerMode: 'local',
+        localOnly: true,
+        providerBaseUrl: 'https://api.openai.com/v1',
+        providerModel: 'gpt-4o-mini',
+        providerContextConsentVersion: 0,
+        showAssistant: true,
+      },
     }))
   })
 
@@ -48,11 +55,13 @@ describe('local JSON store', () => {
       profile: { id: 'p1', name: 'Student', focus: 'Learning', createdAt: 'today', admin: true },
       learningPaths: [{ id: 'l1', title: 'Path', injected: { command: 'run' } }],
       sources: 'not-an-array',
-      settings: { providerMode: 'live', showAssistant: false },
+      settings: { providerMode: 'live', localOnly: false, providerBaseUrl: 'https://provider.example/v1', providerModel: 'model-1', providerContextConsentVersion: 1, showAssistant: false },
+      providerKey: 'must-not-persist',
     })
     expect(normalized.learningPaths[0].injected).toBeUndefined()
     expect(normalized.sources).toEqual([])
-    expect(normalized.settings).toEqual({ providerMode: 'local', showAssistant: false })
+    expect(normalized.settings).toEqual({ providerMode: 'live', localOnly: false, providerBaseUrl: 'https://provider.example/v1', providerModel: 'model-1', providerContextConsentVersion: 1, showAssistant: false })
+    expect(JSON.stringify(normalized)).not.toContain('must-not-persist')
   })
 
   it('recovers from malformed JSON without trusting it', () => {
