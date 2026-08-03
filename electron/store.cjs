@@ -1,7 +1,8 @@
 const fs = require('node:fs')
 const path = require('node:path')
+const { normalizeExternalBundle } = require('./external.cjs')
 
-const DATA_VERSION = 1
+const DATA_VERSION = 2
 const MAX_DATA_BYTES = 2 * 1024 * 1024
 const COLLECTIONS = ['learningPaths', 'sources', 'notes', 'certifications', 'assistantMessages']
 
@@ -13,6 +14,8 @@ function createDefaultData() {
     sources: [],
     notes: [],
     certifications: [],
+    externalSites: [],
+    externalSessions: [],
     assistantMessages: [],
     settings: {
       providerMode: 'local',
@@ -63,12 +66,22 @@ function normalizeData(candidate) {
       : []
   }
 
+  const external = normalizeExternalBundle({
+    schema: 'chiron-external-work',
+    version: 1,
+    exportedAt: candidate.updatedAt,
+    sites: candidate.externalSites,
+    sessions: candidate.externalSessions,
+  })
+  normalized.externalSites = external.sites
+  normalized.externalSessions = external.sessions
+
   normalized.settings = {
     providerMode: candidate.settings?.providerMode === 'live' ? 'live' : 'local',
     localOnly: candidate.settings?.localOnly !== false,
     providerBaseUrl: cleanText(candidate.settings?.providerBaseUrl, 500) || 'https://api.openai.com/v1',
     providerModel: cleanText(candidate.settings?.providerModel, 120) || 'gpt-4o-mini',
-    providerContextConsentVersion: candidate.settings?.providerContextConsentVersion === 1 ? 1 : 0,
+    providerContextConsentVersion: candidate.settings?.providerContextConsentVersion === 2 ? 2 : candidate.settings?.providerContextConsentVersion === 1 ? 1 : 0,
     showAssistant: candidate.settings?.showAssistant !== false,
   }
   normalized.updatedAt = new Date().toISOString()

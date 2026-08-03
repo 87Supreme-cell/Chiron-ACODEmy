@@ -8,4 +8,8 @@ contextBridge.exposeInMainWorld('chiron', Object.freeze({
   saveProviderKey: (key) => ipcRenderer.invoke('provider:save-key', key),
   deleteProviderKey: () => ipcRenderer.invoke('provider:delete-key'),
   completeWithProvider: (request) => ipcRenderer.invoke('provider:complete', request),
+  openExternalSite: (url) => ipcRenderer.invoke('external:open', url),
+  chooseExternalFiles: () => ipcRenderer.invoke('external:choose-files'),
+  exportExternalWork: (bundle) => ipcRenderer.invoke('external:export', bundle),
+  importExternalWork: () => ipcRenderer.invoke('external:import'),
 }))

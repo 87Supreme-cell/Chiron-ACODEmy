@@ -118,14 +118,14 @@ describe('local assistant provider', () => {
   it('prioritizes connected dashboard actions as records are added', () => {
     const empty = buildDashboardRecommendations(createEmptyData())
     expect(empty[0]).toEqual(expect.objectContaining({ id: 'create-path', createKind: 'path' }))
-    expect(empty[1]).toEqual(expect.objectContaining({ id: 'add-source', createKind: 'source' }))
-    expect(empty[2]).toEqual(expect.objectContaining({ id: 'capture-knowledge', target: 'knowledge' }))
+    expect(empty[1]).toEqual(expect.objectContaining({ id: 'add-external-site', target: 'external' }))
+    expect(empty[2]).toEqual(expect.objectContaining({ id: 'add-source', createKind: 'source' }))
 
     const populated = buildDashboardRecommendations(usefulWorkspace())
-    expect(populated[0].title).toBe('Map and review every IPC channel')
+    expect(populated[0]).toEqual(expect.objectContaining({ title: 'Advance Secure Electron applications', detail: expect.stringContaining('Map and review every IPC channel') }))
     expect(populated).toHaveLength(3)
-    expect(populated[1].title).toContain('IPC boundary notes')
-    expect(populated[2].title).toContain('Desktop Application Security')
+    expect(populated[1]).toEqual(expect.objectContaining({ id: 'add-external-site', target: 'external' }))
+    expect(populated[2].title).toContain('IPC boundary notes')
   })
 
   it('exposes a deterministic local provider boundary', async () => {

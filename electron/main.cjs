@@ -1,13 +1,15 @@
-const { app, BrowserWindow, ipcMain, safeStorage, session } = require('electron')
+const { app, BrowserWindow, dialog, ipcMain, safeStorage, session, shell } = require('electron')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { createProviderService } = require('./provider.cjs')
+const { createExternalService } = require('./external.cjs')
 const { createJsonStore } = require('./store.cjs')
 
 const isE2E = process.env.CHIRON_E2E === '1'
 const isDevelopment = !app.isPackaged && !isE2E
 let store
 let provider
+let external
 
 if (isE2E && process.env.CHIRON_USER_DATA_DIR) {
   app.setPath('userData', path.resolve(process.env.CHIRON_USER_DATA_DIR))
@@ -40,6 +42,10 @@ function registerIpc() {
   ipcMain.handle('provider:save-key', trustedHandler((key) => provider.saveKey(key)))
   ipcMain.handle('provider:delete-key', trustedHandler(() => provider.deleteKey()))
   ipcMain.handle('provider:complete', trustedHandler((request) => provider.complete(request)))
+  ipcMain.handle('external:open', trustedHandler((url) => external.open(url)))
+  ipcMain.handle('external:choose-files', trustedHandler(() => external.chooseFiles()))
+  ipcMain.handle('external:export', trustedHandler((bundle) => external.exportBundle(bundle)))
+  ipcMain.handle('external:import', trustedHandler(() => external.importBundle()))
 }
 
 function createWindow() {
@@ -79,6 +85,10 @@ app.whenReady().then(() => {
   provider = createProviderService({
     secretPath: path.join(app.getPath('userData'), 'provider-secret.bin'),
     safeStorage,
+  })
+  external = createExternalService({
+    shell: isE2E ? { openExternal: async () => undefined } : shell,
+    dialog,
   })
   session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
     const allowed = details.url.startsWith('file://') || details.url.startsWith('devtools://') ||

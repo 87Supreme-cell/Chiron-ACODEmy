@@ -1,12 +1,14 @@
-import type { AppData, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus } from './types'
+import type { AppData, ExternalOperationResult, ExternalWorkBundle, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus } from './types'
 
 export const createEmptyData = (): AppData => ({
-  version: 1,
+  version: 2,
   profile: null,
   learningPaths: [],
   sources: [],
   notes: [],
   certifications: [],
+  externalSites: [],
+  externalSessions: [],
   assistantMessages: [],
   settings: {
     providerMode: 'local',
@@ -52,5 +54,21 @@ export const workspaceRepository = {
   async completeWithProvider(request: ProviderCompletionRequest): Promise<ProviderCompletionResult> {
     if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'Live providers are available in the desktop app.' }
     return window.chiron.completeWithProvider(request)
+  },
+  async openExternalSite(url: string): Promise<ExternalOperationResult> {
+    if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'External sites open through the desktop app.' }
+    return window.chiron.openExternalSite(url)
+  },
+  async chooseExternalFiles(): Promise<ExternalOperationResult> {
+    if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'Local file references are available in the desktop app.' }
+    return window.chiron.chooseExternalFiles()
+  },
+  async exportExternalWork(bundle: ExternalWorkBundle): Promise<ExternalOperationResult> {
+    if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'External-work export is available in the desktop app.' }
+    return window.chiron.exportExternalWork(bundle)
+  },
+  async importExternalWork(): Promise<ExternalOperationResult> {
+    if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'External-work import is available in the desktop app.' }
+    return window.chiron.importExternalWork()
   },
 }

@@ -188,6 +188,8 @@ The palette is a warm near-black neutral stack with one urgent action voice and 
 
 The desktop shell is a full-height three-part workspace: a fixed 216px navigation rail, a scrollable central canvas, and a 340px assistant rail beneath a 78px header. Main pages center within a 1180px maximum and use 32px padding. The home view places a prioritized recommendation ledger between the featured next action and a 1.55:0.75 activity/evidence split; record collections rely on ruled rows, while knowledge notes alone use a two-column card grid.
 
+External Work extends this layout with the **Return Queue**: a travel-document and gate-board-inspired ledger where uncaptured browser handoffs remain visually stable and actionable above the learning-site directory. Open/captured status, destination identity, related path, and the next action survive responsive collapse. Captured sessions form a quieter evidence ledger beneath the directory instead of becoming another dashboard-card grid.
+
 Spacing follows the bundled 4px rhythm, with 24–32px page gutters and compact 5–18px internal gaps. At 1220px the assistant narrows to 310px, the navigation rail to 200px, and page padding to 26px. At 1040px navigation becomes a 230px off-canvas drawer and the assistant rail is removed; the dedicated Assistant view remains the access path. At 760px the header contracts to 70px, primary button text hides where icons remain, multi-column content stacks, search spans the canvas, record metadata wraps, and forms become single-column. The 320px minimum width remains usable.
 
 **The Workspace First Rule.** Preserve persistent orientation and a visible primary add action before adding secondary summaries.
@@ -248,6 +250,10 @@ Persistent desktop navigation uses predictable icon-and-label rows. The active i
 The assistant is a first-class workspace rail, not a pasted chat widget. A gold orbit, an explicit Offline Local Mode / Provider Ready / Provider Error status, and a horizontal context strip establish what it can see and whether data can leave the device. Assistant messages use neutral graphite; user messages use a restrained crimson tint and mirrored corner shape. Six suggested prompts expose the supported student decisions. The composer states whether guidance is local or live and preserves the evidence caveat; loading is communicated through a small gold-shifting typing indicator and an `aria-live` message region.
 
 Provider configuration belongs in the ruled Settings workspace. The local-only switch is on by default, the key field is never repopulated, and OS-backed storage state is written plainly. Before the first live request, a modal authority surface shows the exact destination, model, byte count, and bounded record excerpts. Record previews remain open ruled rows inside the dialog rather than nested cards; gold identifies the untrusted-data boundary and crimson remains reserved for the final send action.
+
+### External Work
+
+The external-work surface begins with one plain promise—leave the app, keep the evidence—followed by utility import/export actions and a single crimson add action. The Return Queue uses ruled gate-board rows, a Turret Road open count, and persistent status chips; an empty queue communicates closure rather than failure. Learning sites use destination-first rows with a compact category badge, optional browser-login reminder, path association, and one dominant OS-browser action. Capture is a large modal workflow segmented into session record, returned knowledge, and evidence/skills. Its final untrusted-content boundary remains visible above the completion action. File references are described as references, never uploads.
 
 ### Dialogs, Toasts, and Empty States
 

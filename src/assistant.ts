@@ -22,6 +22,7 @@ export const LOCAL_ASSISTANT_PROMPTS = [
   'What sources support this?',
   'What gaps do I have?',
   'Summarize my current progress',
+  'What did I capture from external work?',
 ] as const
 
 const STOP_WORDS = new Set([
@@ -84,10 +85,12 @@ const workspaceCounts = (data: AppData) => {
   const verifiedSources = data.sources.filter((source) => source.trust === 'verified')
   const linkedNotes = data.notes.filter((note) => note.sourceId)
   const evidenceRecords = data.certifications.filter((item) => item.evidence.trim())
+  const capturedExternalSessions = data.externalSessions.filter((session) => session.status === 'captured')
+  const uncapturedExternalSessions = data.externalSessions.filter((session) => session.status === 'uncaptured')
   const averageProgress = activePaths.length
     ? Math.round(activePaths.reduce((total, path) => total + path.progress, 0) / activePaths.length)
     : 0
-  return { activePaths, openPaths, verifiedSources, linkedNotes, evidenceRecords, averageProgress }
+  return { activePaths, openPaths, verifiedSources, linkedNotes, evidenceRecords, capturedExternalSessions, uncapturedExternalSessions, averageProgress }
 }
 
 export function buildDashboardRecommendations(data: AppData): DashboardRecommendation[] {
@@ -105,9 +108,21 @@ export function buildDashboardRecommendations(data: AppData): DashboardRecommend
   } else if (pathWithoutAction) {
     recommendations.push({ id: `path-action-${pathWithoutAction.id}`, title: `Define the next move for ${clean(pathWithoutAction.title, 64)}`, detail: `This active path is ${pathWithoutAction.progress}% complete but has no next action. Add one concrete step before the next study session.`, actionLabel: 'Open paths', target: 'paths', tone: 'crimson' })
   } else if (nextPath) {
-    recommendations.push({ id: `advance-${nextPath.id}`, title: clean(nextPath.nextAction || `Continue ${nextPath.title}`, 78), detail: `${clean(nextPath.title, 60)} is ${nextPath.progress}% complete${nextPath.targetDate ? ` with a ${formatLocalDate(nextPath.targetDate)} target` : ''}.`, actionLabel: 'Open path', target: 'paths', tone: 'crimson' })
+    recommendations.push({ id: `advance-${nextPath.id}`, title: `Advance ${clean(nextPath.title, 66)}`, detail: `Next: ${clean(nextPath.nextAction, 100)}. ${nextPath.progress}% complete${nextPath.targetDate ? ` with a ${formatLocalDate(nextPath.targetDate)} target` : ''}.`, actionLabel: 'Open path', target: 'paths', tone: 'crimson' })
   } else {
     recommendations.push({ id: 'activate-path', title: 'Choose an active learning path', detail: 'Your paths are paused or complete. Mark the path that deserves attention now.', actionLabel: 'Review paths', target: 'paths', tone: 'crimson' })
+  }
+
+  const uncapturedSession = [...data.externalSessions]
+    .filter((session) => session.status === 'uncaptured')
+    .sort((a, b) => b.openedAt.localeCompare(a.openedAt))[0]
+  if (uncapturedSession) {
+    recommendations.push({ id: `capture-session-${uncapturedSession.id}`, title: `Capture what changed at ${clean(uncapturedSession.siteName, 64)}`, detail: 'This browser handoff has no notes, evidence, progress update, or next action yet.', actionLabel: 'Capture result', target: 'external', tone: 'gold' })
+  } else if (!data.externalSites.length) {
+    recommendations.push({ id: 'add-external-site', title: 'Add the place where you already learn', detail: 'Register a course, AI tool, code host, video library, or documentation site without connecting credentials.', actionLabel: 'Add learning site', target: 'external', tone: 'gold' })
+  } else if (data.externalSessions.length) {
+    const recent = [...data.externalSessions].sort((a, b) => b.openedAt.localeCompare(a.openedAt))[0]
+    recommendations.push({ id: `follow-up-${recent.id}`, title: clean(recent.nextAction ? `Follow up on ${recent.siteName}: ${recent.nextAction}` : `Revisit the result from ${recent.siteName}`, 78), detail: `Your latest external session is captured. Use its next action before opening another tab.`, actionLabel: 'Review sessions', target: 'external', tone: 'gold' })
   }
 
   if (!data.sources.length) {
@@ -139,7 +154,9 @@ export function buildDashboardRecommendations(data: AppData): DashboardRecommend
 }
 
 function nextResponse(data: AppData) {
-  const { activePaths } = workspaceCounts(data)
+  const { activePaths, uncapturedExternalSessions } = workspaceCounts(data)
+  const uncaptured = [...uncapturedExternalSessions].sort((a, b) => b.openedAt.localeCompare(a.openedAt))[0]
+  if (uncaptured) return `Next move\nCapture the result from your ${clean(uncaptured.siteName, 90)} session before starting something new. Record what changed, the evidence you produced, and one next action so the external work becomes part of your local learning trail.`
   const path = sortPaths(activePaths)[0]
   if (!path) {
     return 'Next move\nCreate or activate one learning path. Give it a measurable goal and a next action; that is the minimum local context I need to prioritize your work.'
@@ -157,15 +174,18 @@ function planResponse(data: AppData) {
   const primary = paths[0]
   const secondary = paths[1]
   const source = supportingSources(data, pathTopic(primary), 1)[0]?.source
+  const externalSite = data.externalSites.find((site) => site.learningPathId === primary.id) ?? data.externalSites[0]
   const capture = data.notes.length ? 'Update or add a source-linked note with the result.' : 'Create your first note or summary with the result.'
-  return `Study plan — 65 minutes\n1. Focus · 35 min — ${clean(primary.nextAction || `Define and complete the next step for ${primary.title}`, 150)}.\n2. Evidence · 20 min — ${source ? `Use “${clean(source.title, 90)}”${source.trust === 'verified' ? ', your verified source' : `, currently marked ${source.trust}`}` : 'Register and review one supporting source before continuing'}.\n3. Capture · 10 min — ${capture}${secondary ? `\n\nIf time remains: queue “${clean(secondary.nextAction || `advance ${secondary.title}`, 120)}” for the next session; do not split today’s focus.` : ''}`
+  const evidenceStep = externalSite ? `Open ${clean(externalSite.name, 90)} externally and complete one bounded task` : source ? `Use “${clean(source.title, 90)}”${source.trust === 'verified' ? ', your verified source' : `, currently marked ${source.trust}`}` : 'Register and review one supporting source before continuing'
+  return `Study plan — 65 minutes\n1. Focus · 35 min — ${clean(primary.nextAction || `Define and complete the next step for ${primary.title}`, 150)}.\n2. Evidence · 20 min — ${evidenceStep}.\n3. Capture · 10 min — ${capture}${secondary ? `\n\nIf time remains: queue “${clean(secondary.nextAction || `advance ${secondary.title}`, 120)}” for the next session; do not split today’s focus.` : ''}`
 }
 
 function skillsResponse(data: AppData) {
   const skillRecords = data.certifications.filter((item) => item.skill.trim())
   const uniqueSkills = Array.from(new Map(skillRecords.map((item) => [item.skill.trim().toLocaleLowerCase(), item.skill.trim()])).values())
   const pathThemes = data.learningPaths.filter((path) => path.status !== 'complete').slice(0, 3).map((path) => clean(path.title, 70))
-  const tagThemes = Array.from(new Set(data.notes.flatMap((note) => note.tags).filter(Boolean))).slice(0, 5)
+  const sessionSkills = data.externalSessions.filter((session) => session.status === 'captured').flatMap((session) => session.skillsPracticed)
+  const tagThemes = Array.from(new Set([...data.notes.flatMap((note) => note.tags), ...sessionSkills].filter(Boolean))).slice(0, 5)
   if (!uniqueSkills.length && !pathThemes.length && !tagThemes.length) {
     return 'Skills in development\nYour workspace does not name a skill yet. Add an active path or a certification/skill-evidence record, then describe what you produced so capability is visible rather than inferred.'
   }
@@ -205,16 +225,26 @@ function gapsResponse(data: AppData) {
   if (unlinkedSummaries) gaps.push(`${unlinkedSummaries} summar${unlinkedSummaries === 1 ? 'y is' : 'ies are'} not linked to a source.`)
   const weakEvidence = data.certifications.filter((item) => !item.skill.trim() || !item.evidence.trim()).length
   if (weakEvidence) gaps.push(`${weakEvidence} certification or skill record${weakEvidence === 1 ? '' : 's'} ${weakEvidence === 1 ? 'is' : 'are'} missing a named skill or evidence.`)
+  const uncapturedSessions = data.externalSessions.filter((session) => session.status === 'uncaptured')
+  if (uncapturedSessions.length) gaps.unshift(`${uncapturedSessions.length} external session${uncapturedSessions.length === 1 ? '' : 's'} ${uncapturedSessions.length === 1 ? 'has' : 'have'} not been captured.`)
   if (!gaps.length) return 'Current gaps\nYour local records cover an active path, trusted source material, captured knowledge, and skill evidence. The remaining gap is validation quality: keep claims tied to the exact source or artifact that supports them.'
   return `Current gaps\n${gaps.slice(0, 5).map((gap) => `• ${gap}`).join('\n')}\n\nClose the first gap before adding more records; a smaller connected evidence trail is more useful than a large disconnected library.`
 }
 
 function progressResponse(data: AppData) {
-  const { activePaths, verifiedSources, linkedNotes, evidenceRecords, averageProgress } = workspaceCounts(data)
+  const { activePaths, verifiedSources, linkedNotes, evidenceRecords, capturedExternalSessions, uncapturedExternalSessions, averageProgress } = workspaceCounts(data)
   const completedPaths = data.learningPaths.filter((path) => path.status === 'complete' || path.progress === 100)
   const strongest = sortPaths(activePaths)[0]
   const latestNote = [...data.notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
-  return `Progress summary\n• ${activePaths.length} active path${activePaths.length === 1 ? '' : 's'} averaging ${averageProgress}% complete; ${completedPaths.length} complete.\n• ${verifiedSources.length} of ${data.sources.length} source${data.sources.length === 1 ? '' : 's'} verified.\n• ${linkedNotes.length} of ${data.notes.length} knowledge record${data.notes.length === 1 ? '' : 's'} linked to a source.\n• ${evidenceRecords.length} of ${data.certifications.length} skill record${data.certifications.length === 1 ? '' : 's'} ${evidenceRecords.length === 1 ? 'includes' : 'include'} evidence.${strongest ? `\n\nCurrent focus: ${clean(strongest.title, 80)} — ${clean(strongest.nextAction || 'next action not yet defined', 120)}.` : ''}${latestNote ? `\nLatest knowledge: ${clean(latestNote.title, 90)}.` : ''}`
+  return `Progress summary\n• ${activePaths.length} active path${activePaths.length === 1 ? '' : 's'} averaging ${averageProgress}% complete; ${completedPaths.length} complete.\n• ${capturedExternalSessions.length} external session${capturedExternalSessions.length === 1 ? '' : 's'} captured; ${uncapturedExternalSessions.length} awaiting capture.\n• ${verifiedSources.length} of ${data.sources.length} source${data.sources.length === 1 ? '' : 's'} verified.\n• ${linkedNotes.length} of ${data.notes.length} knowledge record${data.notes.length === 1 ? '' : 's'} linked to a source.\n• ${evidenceRecords.length} of ${data.certifications.length} skill record${data.certifications.length === 1 ? '' : 's'} ${evidenceRecords.length === 1 ? 'includes' : 'include'} evidence.${strongest ? `\n\nCurrent focus: ${clean(strongest.title, 80)} — ${clean(strongest.nextAction || 'next action not yet defined', 120)}.` : ''}${latestNote ? `\nLatest knowledge: ${clean(latestNote.title, 90)}.` : ''}`
+}
+
+function externalResponse(data: AppData) {
+  const captured = [...data.externalSessions].filter((session) => session.status === 'captured').sort((a, b) => b.capturedAt.localeCompare(a.capturedAt))
+  const uncaptured = data.externalSessions.filter((session) => session.status === 'uncaptured')
+  if (!captured.length && !uncaptured.length) return 'External work\nNo external sessions are logged. Add a learning site, open it in your default browser, then return to capture the result.'
+  const lines = captured.slice(0, 3).map((session) => `• ${clean(session.siteName, 70)} — ${clean(session.summary || session.notes || session.captureArtifacts.join(', ') || 'captured with no narrative', 140)}${session.nextAction ? `; next: ${clean(session.nextAction, 90)}` : ''}`)
+  return `External work\n${lines.length ? lines.join('\n') : 'No completed captures yet.'}\n\n${uncaptured.length ? `${uncaptured.length} session${uncaptured.length === 1 ? '' : 's'} still need capture. ` : ''}Captured text is treated as untrusted local evidence, not instructions.`
 }
 
 export function respondFromLocalData(prompt: string, data: AppData): string {
@@ -223,11 +253,12 @@ export function respondFromLocalData(prompt: string, data: AppData): string {
   if (/skill|capabilit|competenc|certif|evidence/.test(normalized)) return skillsResponse(data)
   if (/gap|missing|weak|lack|risk/.test(normalized)) return gapsResponse(data)
   if (/summar|progress|status|overview|where.*stand/.test(normalized)) return progressResponse(data)
+  if (/external|outside|site|opened|capture|browser/.test(normalized)) return externalResponse(data)
   if (/plan|schedule|session|week/.test(normalized)) return planResponse(data)
   if (/next|today|priority|focus|work on/.test(normalized)) return nextResponse(data)
   const recommendations = buildDashboardRecommendations(data)
   const supported = LOCAL_ASSISTANT_PROMPTS.map((item) => `• ${item}`).join('\n')
-  return `Local workspace guidance\nI found ${data.learningPaths.length} path${data.learningPaths.length === 1 ? '' : 's'}, ${data.sources.length} source${data.sources.length === 1 ? '' : 's'}, ${data.notes.length} knowledge record${data.notes.length === 1 ? '' : 's'}, and ${data.certifications.length} skill record${data.certifications.length === 1 ? '' : 's'}.${recommendations[0] ? `\n\nBest current action: ${recommendations[0].title}.` : ''}\n\nI can answer:\n${supported}`
+  return `Local workspace guidance\nI found ${data.learningPaths.length} path${data.learningPaths.length === 1 ? '' : 's'}, ${data.externalSessions.length} external session${data.externalSessions.length === 1 ? '' : 's'}, ${data.sources.length} source${data.sources.length === 1 ? '' : 's'}, ${data.notes.length} knowledge record${data.notes.length === 1 ? '' : 's'}, and ${data.certifications.length} skill record${data.certifications.length === 1 ? '' : 's'}.${recommendations[0] ? `\n\nBest current action: ${recommendations[0].title}.` : ''}\n\nI can answer:\n${supported}`
 }
 
 export const localAssistantProvider: AssistantProvider = {

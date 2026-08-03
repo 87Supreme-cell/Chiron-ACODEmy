@@ -18,12 +18,14 @@ describe('local JSON store', () => {
     directories.push(directory)
     const value = createJsonStore(path.join(directory, 'workspace.json')).load()
     expect(value).toEqual(expect.objectContaining({
-      version: 1,
+      version: 2,
       profile: null,
       learningPaths: [],
       sources: [],
       notes: [],
       certifications: [],
+      externalSites: [],
+      externalSessions: [],
       assistantMessages: [],
       settings: {
         providerMode: 'local',
@@ -62,6 +64,16 @@ describe('local JSON store', () => {
     expect(normalized.sources).toEqual([])
     expect(normalized.settings).toEqual({ providerMode: 'live', localOnly: false, providerBaseUrl: 'https://provider.example/v1', providerModel: 'model-1', providerContextConsentVersion: 1, showAssistant: false })
     expect(JSON.stringify(normalized)).not.toContain('must-not-persist')
+  })
+
+  it('persists strict external records while excluding credential-shaped fields', () => {
+    const normalized = normalizeData({
+      externalSites: [{ id: 's1', name: 'Docs', url: 'https://example.com', category: 'documentation', password: 'drop-me' }],
+      externalSessions: [{ id: 'x1', siteId: 's1', siteName: 'Docs', status: 'captured', fileReferences: [{ name: 'proof.pdf', path: '/private/proof.pdf', size: 4 }], cookie: 'drop-me' }],
+    })
+    expect(normalized.externalSites[0].url).toBe('https://example.com/')
+    expect(normalized.externalSessions[0].fileReferences[0].path).toBe('/private/proof.pdf')
+    expect(JSON.stringify(normalized)).not.toContain('drop-me')
   })
 
   it('recovers from malformed JSON without trusting it', () => {

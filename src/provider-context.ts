@@ -22,11 +22,12 @@ const ranked = <T>(items: T[], query: string[], text: (item: T) => string) => [.
 
 function budgets(prompt: string) {
   const value = prompt.toLocaleLowerCase()
-  if (/source|support|reference|trust|provenance/.test(value)) return { paths: 1, sources: 3, notes: 2, certifications: 0 }
-  if (/skill|capabilit|competenc|certif|evidence/.test(value)) return { paths: 1, sources: 1, notes: 2, certifications: 3 }
-  if (/summar|progress|status|overview|where.*stand/.test(value)) return { paths: 3, sources: 2, notes: 2, certifications: 2 }
-  if (/next|today|priority|focus|plan|schedule|session|week/.test(value)) return { paths: 2, sources: 1, notes: 1, certifications: 1 }
-  return { paths: 2, sources: 2, notes: 2, certifications: 2 }
+  if (/source|support|reference|trust|provenance/.test(value)) return { paths: 1, sources: 3, notes: 2, certifications: 0, externalSessions: 2 }
+  if (/skill|capabilit|competenc|certif|evidence/.test(value)) return { paths: 1, sources: 1, notes: 2, certifications: 3, externalSessions: 2 }
+  if (/summar|progress|status|overview|where.*stand/.test(value)) return { paths: 3, sources: 2, notes: 2, certifications: 2, externalSessions: 2 }
+  if (/external|outside|site|opened|capture/.test(value)) return { paths: 2, sources: 1, notes: 1, certifications: 1, externalSessions: 3 }
+  if (/next|today|priority|focus|plan|schedule|session|week/.test(value)) return { paths: 2, sources: 1, notes: 1, certifications: 1, externalSessions: 2 }
+  return { paths: 2, sources: 2, notes: 2, certifications: 2, externalSessions: 2 }
 }
 
 export function buildProviderContext(prompt: string, data: AppData): ProviderContext {
@@ -50,6 +51,12 @@ export function buildProviderContext(prompt: string, data: AppData): ProviderCon
   const selectedCertifications = ranked(data.certifications, query, (item) => `${item.title} ${item.skill} ${item.evidence} ${item.status}`)
     .filter((entry, index) => entry.score > 0 || index === 0)
     .slice(0, limits.certifications)
+    .map((entry) => entry.item)
+  const capturedSessions = data.externalSessions.filter((session) => session.status === 'captured')
+  const externalSummaryIntent = /external|outside|site|opened|capture|summar|progress|status|overview|skill|evidence/i.test(prompt)
+  const selectedExternalSessions = ranked(capturedSessions, query, (session) => `${session.siteName} ${session.notes} ${session.summary} ${session.skillsPracticed.join(' ')} ${session.nextAction}`)
+    .filter((entry, index) => entry.score > 0 || (externalSummaryIntent && index === 0))
+    .slice(0, limits.externalSessions)
     .map((entry) => entry.item)
 
   const records: ProviderContextRecord[] = [
@@ -77,6 +84,16 @@ export function buildProviderContext(prompt: string, data: AppData): ProviderCon
       provenance: `User-authored local evidence; status: ${item.status}`,
       content: clean(`Skill: ${item.skill || 'Not named'}. Evidence: ${item.evidence || 'Not recorded'}. Issuer: ${item.issuer || 'Not recorded'}.`, 700),
     })),
+    ...selectedExternalSessions.map((session) => {
+      const pathTitle = data.learningPaths.find((path) => path.id === session.learningPathId)?.title
+      const linkHosts = session.sourceLinks.map((link) => { try { return new URL(link).hostname } catch { return '' } }).filter(Boolean)
+      return {
+        type: 'external_session' as const,
+        title: clean(`${session.siteName} external session`, 160),
+        provenance: clean(`User-captured external work${pathTitle ? ` for ${pathTitle}` : ''}; captured ${session.capturedAt || session.openedAt}`, 240),
+        content: clean(`Summary: ${session.summary || 'Not recorded'}. Notes: ${session.notes || 'Not recorded'}. Skills practiced: ${session.skillsPracticed.join(', ') || 'None named'}. Next action: ${session.nextAction || 'Not recorded'}. Progress: ${session.progressBefore}% to ${session.progressAfter}%. Source hosts: ${linkHosts.join(', ') || 'None'}.`, 1400),
+      }
+    }),
   ]
 
   return {
@@ -88,6 +105,7 @@ export function buildProviderContext(prompt: string, data: AppData): ProviderCon
       sources: Math.max(0, data.sources.length - selectedSources.length),
       notes: Math.max(0, data.notes.length - selectedNotes.length),
       certifications: Math.max(0, data.certifications.length - selectedCertifications.length),
+      externalSessions: Math.max(0, capturedSessions.length - selectedExternalSessions.length),
     },
   }
 }

@@ -1,11 +1,44 @@
-export type ViewId = 'home' | 'paths' | 'sources' | 'knowledge' | 'certifications' | 'assistant' | 'settings'
+export type ViewId = 'home' | 'paths' | 'external' | 'sources' | 'knowledge' | 'certifications' | 'assistant' | 'settings'
 export type RecordKind = 'path' | 'source' | 'note' | 'certification'
+export type ExternalSiteCategory = 'course' | 'ai' | 'code' | 'video' | 'documentation' | 'community' | 'other'
 
 export interface Profile { id: string; name: string; focus: string; createdAt: string }
 export interface LearningPath { id: string; title: string; goal: string; status: 'active' | 'paused' | 'complete'; progress: number; nextAction: string; targetDate: string; createdAt: string }
 export interface Source { id: string; title: string; sourceType: 'website' | 'document'; location: string; trust: 'verified' | 'review' | 'unverified'; summary: string; createdAt: string }
 export interface Note { id: string; title: string; kind: 'note' | 'summary'; body: string; tags: string[]; sourceId: string; createdAt: string }
 export interface Certification { id: string; title: string; issuer: string; status: 'planned' | 'in-progress' | 'earned'; skill: string; evidence: string; earnedDate: string; createdAt: string }
+export interface ExternalFileReference { name: string; path: string; size: number }
+export interface ExternalSite {
+  id: string
+  name: string
+  url: string
+  category: ExternalSiteCategory
+  learningPathId: string
+  loginRequired: boolean
+  notes: string
+  lastOpenedAt: string
+  createdAt: string
+  updatedAt: string
+}
+export interface ExternalSession {
+  id: string
+  siteId: string
+  siteName: string
+  learningPathId: string
+  openedAt: string
+  status: 'uncaptured' | 'captured'
+  capturedAt: string
+  notes: string
+  summary: string
+  sourceLinks: string[]
+  fileReferences: ExternalFileReference[]
+  skillsPracticed: string[]
+  nextAction: string
+  progressBefore: number
+  progressAfter: number
+  certificationId: string
+  captureArtifacts: string[]
+}
 export interface AssistantMessage { id: string; role: 'user' | 'assistant'; content: string; createdAt: string }
 export interface AppSettings {
   providerMode: 'local' | 'live'
@@ -22,6 +55,8 @@ export interface AppData {
   sources: Source[]
   notes: Note[]
   certifications: Certification[]
+  externalSites: ExternalSite[]
+  externalSessions: ExternalSession[]
   assistantMessages: AssistantMessage[]
   settings: AppSettings
   updatedAt: string
@@ -50,8 +85,25 @@ export interface ProviderCompletionResult {
   message?: string
 }
 
+export interface ExternalOperationResult {
+  ok: boolean
+  message?: string
+  errorCode?: string
+  openedAt?: string
+  files?: ExternalFileReference[]
+  bundle?: ExternalWorkBundle
+}
+
+export interface ExternalWorkBundle {
+  schema: 'chiron-external-work'
+  version: 1
+  exportedAt: string
+  sites: ExternalSite[]
+  sessions: ExternalSession[]
+}
+
 export interface ProviderContextRecord {
-  type: 'learning_path' | 'source' | 'knowledge' | 'skill_evidence'
+  type: 'learning_path' | 'source' | 'knowledge' | 'skill_evidence' | 'external_session'
   title: string
   provenance: string
   content: string
@@ -66,5 +118,6 @@ export interface ProviderContext {
     sources: number
     notes: number
     certifications: number
+    externalSessions: number
   }
 }

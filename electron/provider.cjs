@@ -42,7 +42,7 @@ function validateModel(value) {
 
 function cleanContextRecord(record) {
   if (!record || typeof record !== 'object' || Array.isArray(record)) throw new Error('invalid_context')
-  const allowedTypes = new Set(['learning_path', 'source', 'knowledge', 'skill_evidence'])
+  const allowedTypes = new Set(['learning_path', 'source', 'knowledge', 'skill_evidence', 'external_session'])
   if (!allowedTypes.has(record.type)) throw new Error('invalid_context')
   const result = {}
   for (const key of ['title', 'provenance', 'content']) {
@@ -62,7 +62,7 @@ function validateContext(context) {
     records: context.records.map(cleanContextRecord),
     omittedCounts: {},
   }
-  for (const key of ['learningPaths', 'sources', 'notes', 'certifications']) {
+  for (const key of ['learningPaths', 'sources', 'notes', 'certifications', 'externalSessions']) {
     const value = context.omittedCounts?.[key]
     cleaned.omittedCounts[key] = Number.isInteger(value) && value >= 0 ? Math.min(value, 1000) : 0
   }

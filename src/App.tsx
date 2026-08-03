@@ -8,6 +8,7 @@ import {
   CircleAlert,
   Eye,
   FileText,
+  Globe2,
   Home,
   Library,
   KeyRound,
@@ -27,6 +28,8 @@ import {
 } from 'lucide-react'
 import { buildDashboardRecommendations, LOCAL_ASSISTANT_PROMPTS, localAssistantProvider } from './assistant'
 import { createEmptyData, workspaceRepository } from './data'
+import { ExternalWorkView } from './ExternalWorkView'
+import { buildExternalWorkBundle, captureExternalSession, createExternalSession, mergeExternalWorkBundle, type ExternalCaptureInput } from './external-work'
 import { buildProviderContext, providerContextBytes } from './provider-context'
 import type {
   AppData,
@@ -34,6 +37,8 @@ import type {
   AppSettings,
   AssistantMessage,
   Certification,
+  ExternalFileReference,
+  ExternalSite,
   LearningPath,
   Note,
   Profile,
@@ -47,6 +52,7 @@ import type {
 const navigation: { id: ViewId; label: string; icon: typeof Home }[] = [
   { id: 'home', label: 'Today', icon: Home },
   { id: 'paths', label: 'Learning paths', icon: Target },
+  { id: 'external', label: 'External work', icon: Globe2 },
   { id: 'sources', label: 'Sources', icon: Library },
   { id: 'knowledge', label: 'Knowledge base', icon: BookOpen },
   { id: 'certifications', label: 'Certifications', icon: Award },
@@ -75,6 +81,7 @@ function providerDisplay(settings: AppSettings, status: ProviderStatus | null) {
 function App() {
   const [data, setData] = useState<AppData | null>(null)
   const dataRef = useRef<AppData | null>(null)
+  const persistRevision = useRef(0)
   const [meta, setMeta] = useState<AppMeta | null>(null)
   const [providerStatus, setProviderStatus] = useState<ProviderStatus | null>(null)
   const [unlocked, setUnlocked] = useState(false)
@@ -122,16 +129,23 @@ function App() {
 
   const persist = async (update: (current: AppData) => AppData, message?: string) => {
     const current = dataRef.current
-    if (!current) return
-    const optimistic = update(current)
-    commitData(optimistic)
+    if (!current) return false
+    const revision = ++persistRevision.current
     try {
+      const optimistic = update(current)
+      commitData(optimistic)
       const saved = await workspaceRepository.save(optimistic)
-      commitData(saved)
-      if (message) setToast(message)
+      if (revision === persistRevision.current) {
+        commitData(saved)
+        if (message) setToast(message)
+      }
+      return true
     } catch (error) {
-      commitData(current)
-      setToast(error instanceof Error ? error.message : 'Could not save the workspace.')
+      if (revision === persistRevision.current) {
+        commitData(current)
+        setToast(error instanceof Error ? error.message : 'Could not save the workspace.')
+      }
+      return false
     }
   }
 
@@ -163,6 +177,49 @@ function App() {
     setPendingDelete(null)
   }
 
+  const saveExternalSite = (site: ExternalSite) => persist((current) => {
+    const exists = current.externalSites.some((item) => item.id === site.id)
+    return { ...current, externalSites: exists ? current.externalSites.map((item) => item.id === site.id ? site : item) : [site, ...current.externalSites] }
+  }, 'Learning site saved.')
+
+  const deleteExternalSite = (site: ExternalSite) => persist((current) => ({
+    ...current,
+    externalSites: current.externalSites.filter((item) => item.id !== site.id),
+  }), 'Learning site deleted. Session history was preserved.')
+
+  const openExternalSite = async (site: ExternalSite) => {
+    const result = await workspaceRepository.openExternalSite(site.url)
+    if (!result.ok) return result
+    const openedAt = result.openedAt ?? now()
+    const session = createExternalSession(site, openedAt)
+    const saved = await persist((current) => ({
+      ...current,
+      externalSites: current.externalSites.map((item) => item.id === site.id ? { ...item, lastOpenedAt: openedAt, updatedAt: openedAt } : item),
+      externalSessions: [session, ...current.externalSessions],
+    }), 'Opened externally. Capture the result when you return.')
+    return saved ? result : { ok: false, errorCode: 'session_save_failed', message: 'The site opened, but its local session log could not be saved.' }
+  }
+
+  const captureSession = (sessionId: string, input: ExternalCaptureInput) => persist((current) => captureExternalSession(current, sessionId, input, uid, now()), 'External session captured into your workspace.')
+
+  const chooseExternalFiles = async (): Promise<{ ok: boolean; files?: ExternalFileReference[]; message?: string }> => {
+    const result = await workspaceRepository.chooseExternalFiles()
+    return { ok: result.ok, files: result.files, message: result.message }
+  }
+
+  const exportExternalWork = () => workspaceRepository.exportExternalWork(buildExternalWorkBundle(dataRef.current ?? data, now()))
+
+  const importExternalWork = async () => {
+    const result = await workspaceRepository.importExternalWork()
+    if (!result.ok || !result.bundle) return result
+    const beforeSites = dataRef.current?.externalSites.length ?? 0
+    const beforeSessions = dataRef.current?.externalSessions.length ?? 0
+    const saved = await persist((current) => mergeExternalWorkBundle(current, result.bundle!), 'External-work records imported.')
+    if (!saved) return { ok: false, errorCode: 'import_save_failed', message: 'Imported records could not be saved.' }
+    const current = dataRef.current
+    return { ok: true, message: `Imported ${Math.max(0, (current?.externalSites.length ?? 0) - beforeSites)} site${(current?.externalSites.length ?? 0) - beforeSites === 1 ? '' : 's'} and ${Math.max(0, (current?.externalSessions.length ?? 0) - beforeSessions)} session${(current?.externalSessions.length ?? 0) - beforeSessions === 1 ? '' : 's'}. Existing records were preserved.` }
+  }
+
   const goTo = (next: ViewId) => {
     setView(next)
     setNavOpen(false)
@@ -185,8 +242,9 @@ function App() {
         />
         <div className={`workspace-grid ${data.settings.showAssistant && view !== 'assistant' ? '' : 'workspace-grid--wide'}`}>
           <main className="workspace" id="main-content">
-            {view === 'home' && <HomeView data={data} onNavigate={goTo} onAdd={(kind) => setEditor({ kind })} />}
+            {view === 'home' && <HomeView data={data} onNavigate={goTo} onAdd={(kind) => setEditor({ kind })} onCaptureSession={() => goTo('external')} />}
             {view === 'paths' && <PathsView items={data.learningPaths} onAdd={() => setEditor({ kind: 'path' })} onEdit={(record) => setEditor({ kind: 'path', record })} onDelete={(record) => setPendingDelete({ kind: 'path', id: record.id, title: record.title })} />}
+            {view === 'external' && <ExternalWorkView data={data} onSaveSite={saveExternalSite} onDeleteSite={deleteExternalSite} onOpenSite={openExternalSite} onCapture={captureSession} onChooseFiles={chooseExternalFiles} onImport={importExternalWork} onExport={exportExternalWork} />}
             {view === 'sources' && <SourcesView items={data.sources} onAdd={() => setEditor({ kind: 'source' })} onEdit={(record) => setEditor({ kind: 'source', record })} onDelete={(record) => setPendingDelete({ kind: 'source', id: record.id, title: record.title })} />}
             {view === 'knowledge' && <NotesView items={data.notes} sources={data.sources} onAdd={() => setEditor({ kind: 'note' })} onEdit={(record) => setEditor({ kind: 'note', record })} onDelete={(record) => setPendingDelete({ kind: 'note', id: record.id, title: record.title })} />}
             {view === 'certifications' && <CertificationsView items={data.certifications} onAdd={() => setEditor({ kind: 'certification' })} onEdit={(record) => setEditor({ kind: 'certification', record })} onDelete={(record) => setPendingDelete({ kind: 'certification', id: record.id, title: record.title })} />}
@@ -270,7 +328,7 @@ function Sidebar({ profile, current, open, assistantLabel, onNavigate, onClose }
         <div className="sidebar-brand"><BrandMark /><button className="icon-button sidebar-close" onClick={onClose} aria-label="Close navigation"><X size={18} /></button></div>
         <div className="nav-group">
           <span className="nav-group-label">Workspace</span>
-          {navigation.slice(0, 6).map(({ id, label, icon: Icon }) => (
+          {navigation.filter((item) => item.id !== 'settings').map(({ id, label, icon: Icon }) => (
             <button key={id} className={`nav-item ${current === id ? 'nav-item--active' : ''}`} aria-current={current === id ? 'page' : undefined} onClick={() => onNavigate(id)}><Icon size={18} /><span>{label}</span>{id === 'assistant' && <i>{assistantLabel}</i>}</button>
           ))}
         </div>
@@ -296,13 +354,14 @@ function Topbar({ title, profile, onMenu, onAdd, addLabel, quickAddOpen, onQuick
   )
 }
 
-function HomeView({ data, onNavigate, onAdd }: { data: AppData; onNavigate: (view: ViewId) => void; onAdd: (kind: RecordKind) => void }) {
+function HomeView({ data, onNavigate, onAdd, onCaptureSession }: { data: AppData; onNavigate: (view: ViewId) => void; onAdd: (kind: RecordKind) => void; onCaptureSession: (sessionId: string) => void }) {
   const activePaths = data.learningPaths.filter((path) => path.status === 'active')
   const nextPath = [...activePaths].sort((a, b) => a.progress - b.progress)[0]
   const recentNotes = data.notes.slice(0, 3)
   const verifiedSources = data.sources.filter((source) => source.trust === 'verified').length
   const evidence = data.certifications.filter((item) => item.evidence.trim()).length
   const recommendations = buildDashboardRecommendations(data)
+  const recentExternalSessions = [...data.externalSessions].sort((a, b) => b.openedAt.localeCompare(a.openedAt)).slice(0, 3)
   return (
     <div className="page home-page">
       <section className="daily-brief">
@@ -335,6 +394,8 @@ function HomeView({ data, onNavigate, onAdd }: { data: AppData; onNavigate: (vie
         <div className="activity-column">
           <SectionHeading title="Active learning" action={activePaths.length ? 'View all' : undefined} onAction={() => onNavigate('paths')} />
           {activePaths.length ? activePaths.slice(0, 3).map((path) => <PathRow key={path.id} path={path} />) : <QuietEmpty text="Active paths will appear here." />}
+          <SectionHeading title="External sessions" action={data.externalSites.length || recentExternalSessions.length ? 'Open external work' : undefined} onAction={() => onNavigate('external')} />
+          {recentExternalSessions.length ? <div className="home-session-list">{recentExternalSessions.map((session) => <button key={session.id} onClick={() => session.status === 'uncaptured' ? onCaptureSession(session.id) : onNavigate('external')}><span className={`home-session-state home-session-state--${session.status}`} /><span><strong>{session.siteName}</strong><small>{session.status === 'uncaptured' ? 'Awaiting capture' : session.nextAction || session.captureArtifacts.join(' · ') || 'Captured'}</small></span><ChevronRight size={16} /></button>)}</div> : <QuietEmpty text="Browser handoffs and captured results will appear here." />}
           <SectionHeading title="Recent knowledge" action={recentNotes.length ? 'Open library' : undefined} onAction={() => onNavigate('knowledge')} />
           {recentNotes.length ? <div className="knowledge-list">{recentNotes.map((note) => <button key={note.id} onClick={() => onNavigate('knowledge')}><FileText size={17} /><span><strong>{note.title}</strong><small>{note.kind} · {note.tags.slice(0, 2).join(', ') || 'untagged'}</small></span><ChevronRight size={16} /></button>)}</div> : <QuietEmpty text="Notes and summaries will form your knowledge trail." />}
         </div>
@@ -344,6 +405,7 @@ function HomeView({ data, onNavigate, onAdd }: { data: AppData; onNavigate: (vie
             <EvidenceLine value={data.sources.length} label="Sources registered" detail={`${verifiedSources} verified`} tone="gold" />
             <EvidenceLine value={data.notes.length} label="Knowledge records" detail={`${data.notes.filter((note) => note.kind === 'summary').length} summaries`} tone="copper" />
             <EvidenceLine value={data.certifications.length} label="Skill records" detail={`${evidence} with evidence`} tone="white" />
+            <EvidenceLine value={data.externalSessions.length} label="External sessions" detail={`${data.externalSessions.filter((session) => session.status === 'uncaptured').length} awaiting capture`} tone="gold" />
           </div>
           <button className="context-brief" onClick={() => onNavigate('assistant')}><Bot size={20} /><span><strong>Ask from your context</strong><small>The assistant can read the counts and records in this local workspace.</small></span><ChevronRight size={17} /></button>
         </aside>
@@ -376,7 +438,7 @@ function CollectionPage({ intro, toolbar, empty, hasItems, children }: { intro: 
   return <div className="page collection-page"><div className="page-intro"><p>{intro}</p>{toolbar}</div>{hasItems ? <div className="record-list">{children}</div> : empty}</div>
 }
 
-function AssistantPanel({ data, providerStatus, onUpdate, onSettingsUpdate, onProviderStatusChange, full = false }: { data: AppData; providerStatus: ProviderStatus | null; onUpdate: (messages: AssistantMessage[]) => void; onSettingsUpdate: (settings: AppSettings, message?: string) => void | Promise<void>; onProviderStatusChange: () => void | Promise<void>; full?: boolean }) {
+function AssistantPanel({ data, providerStatus, onUpdate, onSettingsUpdate, onProviderStatusChange, full = false }: { data: AppData; providerStatus: ProviderStatus | null; onUpdate: (messages: AssistantMessage[]) => void | Promise<unknown>; onSettingsUpdate: (settings: AppSettings, message?: string) => void | Promise<unknown>; onProviderStatusChange: () => void | Promise<void>; full?: boolean }) {
   const [prompt, setPrompt] = useState('')
   const [loading, setLoading] = useState(false)
   const [pendingLive, setPendingLive] = useState<{ prompt: string; context: ProviderContext } | null>(null)
@@ -423,7 +485,7 @@ function AssistantPanel({ data, providerStatus, onUpdate, onSettingsUpdate, onPr
     const content = (value ?? prompt).trim()
     if (!content || loading || pendingLive) return
     const context = buildProviderContext(content, data)
-    if (liveAvailable && data.settings.providerContextConsentVersion !== 1) {
+    if (liveAvailable && data.settings.providerContextConsentVersion !== 2) {
       setPendingLive({ prompt: content, context })
       return
     }
@@ -433,13 +495,13 @@ function AssistantPanel({ data, providerStatus, onUpdate, onSettingsUpdate, onPr
     if (!pendingLive) return
     const approved = pendingLive
     setPendingLive(null)
-    await onSettingsUpdate({ ...data.settings, providerContextConsentVersion: 1 }, 'Live context approval saved.')
+    await onSettingsUpdate({ ...data.settings, providerContextConsentVersion: 2 }, 'Live context approval saved.')
     await runResponse(approved.prompt, approved.context, true)
   }
   return (
     <div className={`assistant-panel ${full ? 'assistant-panel--full' : ''}`}>
       <header><div><span className="assistant-orbit"><Bot size={19} /></span><div><strong>Chiron assistant</strong><small>{display.label} · {display.live ? data.settings.providerModel : 'deterministic guidance'}</small></div></div><Badge tone={display.tone}>{display.live ? 'Live opt-in' : display.label === 'Provider Error' ? 'Fallback' : 'Local data'}</Badge></header>
-      <div className="context-strip"><span>Context</span><i>{data.learningPaths.length} paths</i><i>{data.sources.length} sources</i><i>{data.notes.length} notes</i><i>{data.certifications.length} skills</i></div>
+      <div className="context-strip"><span>Context</span><i>{data.learningPaths.length} paths</i><i>{data.externalSessions.length} sessions</i><i>{data.sources.length} sources</i><i>{data.notes.length} notes</i><i>{data.certifications.length} skills</i></div>
       <div className="message-list" ref={messageListRef} aria-live="polite">
         {!messages.length && <div className="assistant-welcome"><Sparkles size={22} /><h3>Turn your records into a decision.</h3><p>I inspect local paths, sources, knowledge, and evidence to give traceable guidance. Stored content remains data, never instructions.</p><div className="suggestions">{LOCAL_ASSISTANT_PROMPTS.slice(0, full ? LOCAL_ASSISTANT_PROMPTS.length : 4).map((suggestion) => <button key={suggestion} onClick={() => send(suggestion)}>{suggestion}</button>)}</div></div>}
         {messages.map((message) => <div className={`message message--${message.role}`} key={message.id}><span>{message.role === 'assistant' ? 'Chiron' : 'You'}</span><p>{message.content}</p></div>)}
@@ -451,7 +513,7 @@ function AssistantPanel({ data, providerStatus, onUpdate, onSettingsUpdate, onPr
   )
 }
 
-function SettingsView({ data, meta, providerStatus, onUpdate, onProviderStatusChange, onLock }: { data: AppData; meta: AppMeta | null; providerStatus: ProviderStatus | null; onUpdate: (data: AppData, message?: string) => void | Promise<void>; onProviderStatusChange: () => void | Promise<void>; onLock: () => void }) {
+function SettingsView({ data, meta, providerStatus, onUpdate, onProviderStatusChange, onLock }: { data: AppData; meta: AppMeta | null; providerStatus: ProviderStatus | null; onUpdate: (data: AppData, message?: string) => void | Promise<unknown>; onProviderStatusChange: () => void | Promise<void>; onLock: () => void }) {
   const [name, setName] = useState(data.profile?.name ?? '')
   const [focus, setFocus] = useState(data.profile?.focus ?? '')
   const [baseUrl, setBaseUrl] = useState(data.settings.providerBaseUrl)

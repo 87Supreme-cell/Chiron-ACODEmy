@@ -11,6 +11,9 @@ The current MVP includes:
 - atomic JSON persistence under Electron's per-user application-data directory
 - local context-aware assistant for next work, study planning, skills, sources, gaps, and progress
 - optional OpenAI-compatible live assistant with explicit opt-in, first-request context review, and deterministic fallback
+- external learning-site directory, OS-browser punch-out, return queue, and structured result capture
+- captured sessions materialize into path progress, sources, knowledge, skill evidence, and assistant guidance
+- dedicated external-work JSON import/export with absolute local file paths removed
 - OS-backed encrypted provider-key storage in the Electron main process
 - Today recommendations derived from learning progress, source provenance, knowledge links, and skill evidence
 - dark-first Symbrook interface with bundled offline fonts
@@ -38,7 +41,7 @@ npm run test:e2e
 npm audit --audit-level=moderate
 ```
 
-The Electron workflow test creates, edits, deletes, searches, exercises all six local assistant actions, verifies provider settings and consent/fallback behavior without a real key, verifies dashboard recommendations, restarts the app, and confirms record and conversation persistence.
+The Electron workflow tests cover core records, all local assistant actions, provider consent/fallback behavior without a real key, and the external learning punch-out/return workflow. They restart the app to confirm record, session, and conversation persistence.
 
 ## macOS Installer
 
@@ -56,6 +59,8 @@ Provider endpoint, model, mode, and context-consent settings are non-secret and 
 
 Live requests use the configured HTTPS `/v1/chat/completions` endpoint. Before the first request, Chiron shows the destination and every bounded local record selected for transmission. Provider failures, missing keys, invalid configuration, and local-only mode all use the deterministic assistant instead.
 
+External Work stores directory records and session logs, never third-party passwords, cookies, browser sessions, or tokens. Learning sites open through the operating system's default browser after strict HTTPS validation. Referenced evidence files are not copied or read; local absolute paths remain device-local and are removed from external-work exports and imports. Captured notes, summaries, and links are untrusted evidence. A bounded excerpt can enter provider context only under the live-mode and context-consent controls above; file references are never included.
+
 ## Codex Start Prompt
 
 ```text
@@ -64,4 +69,4 @@ Read AGENTS.md, docs/OPERATING_CHARTER.md, docs/DESIGN_DIRECTION.md, docs/SYMBRO
 
 ## Governance
 
-This repo is governed by work orders and change orders. The implemented product foundation begins with `docs/work-orders/WO-0001.md`, the local usefulness pass is `docs/work-orders/WO-0002.md`, and guarded provider wiring is `docs/work-orders/WO-0003.md`.
+This repo is governed by work orders and change orders. The implemented product foundation begins with `docs/work-orders/WO-0001.md`, the local usefulness pass is `docs/work-orders/WO-0002.md`, guarded provider wiring is `docs/work-orders/WO-0003.md`, and the external learning capture workflow is `docs/work-orders/WO-0004.md`.

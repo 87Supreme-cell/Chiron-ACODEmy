@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-import type { AppData, AppMeta, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus } from './types'
+import type { AppData, AppMeta, ExternalOperationResult, ExternalWorkBundle, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus } from './types'
 
 declare global {
   interface Window {
@@ -12,6 +12,10 @@ declare global {
       saveProviderKey: (key: string) => Promise<ProviderCompletionResult>
       deleteProviderKey: () => Promise<ProviderCompletionResult>
       completeWithProvider: (request: ProviderCompletionRequest) => Promise<ProviderCompletionResult>
+      openExternalSite: (url: string) => Promise<ExternalOperationResult>
+      chooseExternalFiles: () => Promise<ExternalOperationResult>
+      exportExternalWork: (bundle: ExternalWorkBundle) => Promise<ExternalOperationResult>
+      importExternalWork: () => Promise<ExternalOperationResult>
     }
   }
 }
