@@ -1,0 +1,67 @@
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+import { createRequire } from 'node:module'
+import { afterEach, describe, expect, it } from 'vitest'
+
+const require = createRequire(import.meta.url)
+const { createDefaultData, createJsonStore, normalizeData } = require('../electron/store.cjs')
+
+const directories: string[] = []
+afterEach(() => {
+  for (const directory of directories.splice(0)) fs.rmSync(directory, { recursive: true, force: true })
+})
+
+describe('local JSON store', () => {
+  it('returns a valid empty workspace when no file exists', () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chiron-store-'))
+    directories.push(directory)
+    const value = createJsonStore(path.join(directory, 'workspace.json')).load()
+    expect(value).toEqual(expect.objectContaining({
+      version: 1,
+      profile: null,
+      learningPaths: [],
+      sources: [],
+      notes: [],
+      certifications: [],
+      assistantMessages: [],
+      settings: { providerMode: 'mock', showAssistant: true },
+    }))
+  })
+
+  it('persists and reloads a profile and records with private permissions', () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chiron-store-'))
+    directories.push(directory)
+    const file = path.join(directory, 'workspace.json')
+    const store = createJsonStore(file)
+    const data = createDefaultData()
+    data.profile = { id: 'p1', name: 'Sam', focus: 'Security', createdAt: new Date().toISOString() }
+    data.learningPaths.push({ id: 'l1', title: 'Threat modeling', progress: 20 })
+    store.save(data)
+    expect(store.load().profile.name).toBe('Sam')
+    expect(store.load().learningPaths[0].title).toBe('Threat modeling')
+    expect(fs.statSync(file).mode & 0o777).toBe(0o600)
+  })
+
+  it('normalizes unknown data and strips unsupported object values', () => {
+    const normalized = normalizeData({
+      profile: { id: 'p1', name: 'Student', focus: 'Learning', createdAt: 'today', admin: true },
+      learningPaths: [{ id: 'l1', title: 'Path', injected: { command: 'run' } }],
+      sources: 'not-an-array',
+      settings: { providerMode: 'live', showAssistant: false },
+    })
+    expect(normalized.learningPaths[0].injected).toBeUndefined()
+    expect(normalized.sources).toEqual([])
+    expect(normalized.settings).toEqual({ providerMode: 'mock', showAssistant: false })
+  })
+
+  it('recovers from malformed JSON without trusting it', () => {
+    const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'chiron-store-'))
+    directories.push(directory)
+    const file = path.join(directory, 'workspace.json')
+    fs.writeFileSync(file, '{broken')
+    const value = createJsonStore(file).load()
+    expect(value.learningPaths).toEqual([])
+    expect(fs.readdirSync(directory).some((name) => name.startsWith('workspace.json.corrupt-'))).toBe(true)
+  })
+})

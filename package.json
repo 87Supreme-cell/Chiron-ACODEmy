@@ -1,0 +1,76 @@
+{
+  "name": "chiron-acodemy",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Private, local-first learning operating system",
+  "author": "Symbrook Strategies",
+  "main": "electron/main.cjs",
+  "scripts": {
+    "dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && electron .\"",
+    "dev:renderer": "vite",
+    "build": "tsc --noEmit && vite build",
+    "start": "electron .",
+    "test": "vitest run",
+    "test:e2e": "npm run build && playwright test",
+    "package:dmg": "npm run build && electron-builder --mac dmg --publish never",
+    "verify": "npm run test && npm run build"
+  },
+  "dependencies": {
+    "lucide-react": "^0.468.0",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "@types/node": "^22.10.2",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^6.0.5",
+    "concurrently": "^9.1.0",
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.3",
+    "jsdom": "^25.0.1",
+    "typescript": "^5.7.2",
+    "vite": "^8.2.0",
+    "vitest": "^4.1.10",
+    "wait-on": "^8.0.1"
+  },
+  "build": {
+    "appId": "com.symbrook.chironacodemy",
+    "productName": "Chiron-ACODEmy",
+    "asar": true,
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron/**/*",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.education",
+      "icon": "build/icon.svg.png",
+      "target": [
+        "dmg"
+      ],
+      "identity": null,
+      "artifactName": "Chiron-ACODEmy-${version}-${arch}.${ext}"
+    },
+    "dmg": {
+      "title": "Chiron-ACODEmy ${version}",
+      "contents": [
+        {
+          "x": 140,
+          "y": 190
+        },
+        {
+          "x": 420,
+          "y": 190,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ]
+    }
+  }
+}

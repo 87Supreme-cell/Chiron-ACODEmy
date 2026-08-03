@@ -1,0 +1,139 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-03T00:40:07Z",
+  "title": "Design System: Chiron-ACODEmy",
+  "extensions": {
+    "colorMeta": {
+      "page": { "role": "neutral", "displayName": "Graphite Page", "canonical": "#0a0a0c", "tonalRamp": ["oklch(15% 0.005 320)", "oklch(25% 0.005 320)", "oklch(35% 0.005 320)", "oklch(45% 0.005 320)", "oklch(55% 0.005 320)", "oklch(65% 0.005 320)", "oklch(80% 0.005 320)", "oklch(95% 0.005 320)"] },
+      "sidebar": { "role": "neutral", "displayName": "Sidebar Graphite", "canonical": "#0d0d10", "tonalRamp": ["oklch(15% 0.008 300)", "oklch(25% 0.008 300)", "oklch(35% 0.008 300)", "oklch(45% 0.008 300)", "oklch(55% 0.008 300)", "oklch(65% 0.008 300)", "oklch(80% 0.008 300)", "oklch(95% 0.008 300)"] },
+      "raised": { "role": "neutral", "displayName": "Raised Graphite", "canonical": "#131316", "tonalRamp": ["oklch(15% 0.008 310)", "oklch(25% 0.008 310)", "oklch(35% 0.008 310)", "oklch(45% 0.008 310)", "oklch(55% 0.008 310)", "oklch(65% 0.008 310)", "oklch(80% 0.008 310)", "oklch(95% 0.008 310)"] },
+      "card": { "role": "neutral", "displayName": "Record Graphite", "canonical": "#17171b", "tonalRamp": ["oklch(15% 0.01 305)", "oklch(25% 0.01 305)", "oklch(35% 0.01 305)", "oklch(45% 0.01 305)", "oklch(55% 0.01 305)", "oklch(65% 0.01 305)", "oklch(80% 0.01 305)", "oklch(95% 0.01 305)"] },
+      "overlay": { "role": "neutral", "displayName": "Overlay Graphite", "canonical": "#1e1e23", "tonalRamp": ["oklch(15% 0.012 300)", "oklch(25% 0.012 300)", "oklch(35% 0.012 300)", "oklch(45% 0.012 300)", "oklch(55% 0.012 300)", "oklch(65% 0.012 300)", "oklch(80% 0.012 300)", "oklch(95% 0.012 300)"] },
+      "line": { "role": "neutral", "displayName": "Structural Seam", "canonical": "#2a292e", "tonalRamp": ["oklch(15% 0.012 320)", "oklch(25% 0.012 320)", "oklch(35% 0.012 320)", "oklch(45% 0.012 320)", "oklch(55% 0.012 320)", "oklch(65% 0.012 320)", "oklch(80% 0.012 320)", "oklch(95% 0.012 320)"] },
+      "line-soft": { "role": "neutral", "displayName": "Soft Seam", "canonical": "#222126", "tonalRamp": ["oklch(15% 0.012 320)", "oklch(25% 0.012 320)", "oklch(35% 0.012 320)", "oklch(45% 0.012 320)", "oklch(55% 0.012 320)", "oklch(65% 0.012 320)", "oklch(80% 0.012 320)", "oklch(95% 0.012 320)"] },
+      "text": { "role": "neutral", "displayName": "Primary Ink", "canonical": "#f5f3f1", "tonalRamp": ["oklch(15% 0.008 65)", "oklch(25% 0.008 65)", "oklch(35% 0.008 65)", "oklch(45% 0.008 65)", "oklch(55% 0.008 65)", "oklch(65% 0.008 65)", "oklch(80% 0.008 65)", "oklch(95% 0.008 65)"] },
+      "muted": { "role": "neutral", "displayName": "Muted Ink", "canonical": "#a6a1a1", "tonalRamp": ["oklch(15% 0.008 25)", "oklch(25% 0.008 25)", "oklch(35% 0.008 25)", "oklch(45% 0.008 25)", "oklch(55% 0.008 25)", "oklch(65% 0.008 25)", "oklch(80% 0.008 25)", "oklch(95% 0.008 25)"] },
+      "dim": { "role": "neutral", "displayName": "Dim Ink", "canonical": "#918b8f", "tonalRamp": ["oklch(15% 0.012 335)", "oklch(25% 0.012 335)", "oklch(35% 0.012 335)", "oklch(45% 0.012 335)", "oklch(55% 0.012 335)", "oklch(65% 0.012 335)", "oklch(80% 0.012 335)", "oklch(95% 0.012 335)"] },
+      "crimson": { "role": "primary", "displayName": "Signal Crimson", "canonical": "#df2531", "tonalRamp": ["oklch(15% 0.22 25)", "oklch(25% 0.22 25)", "oklch(35% 0.22 25)", "oklch(45% 0.22 25)", "oklch(55% 0.22 25)", "oklch(65% 0.22 25)", "oklch(80% 0.22 25)", "oklch(95% 0.22 25)"] },
+      "crimson-dark": { "role": "primary", "displayName": "Deep Crimson", "canonical": "#a91622", "tonalRamp": ["oklch(15% 0.19 25)", "oklch(25% 0.19 25)", "oklch(35% 0.19 25)", "oklch(45% 0.19 25)", "oklch(55% 0.19 25)", "oklch(65% 0.19 25)", "oklch(80% 0.19 25)", "oklch(95% 0.19 25)"] },
+      "gold": { "role": "secondary", "displayName": "Evidence Gold", "canonical": "#d4a950", "tonalRamp": ["oklch(15% 0.13 85)", "oklch(25% 0.13 85)", "oklch(35% 0.13 85)", "oklch(45% 0.13 85)", "oklch(55% 0.13 85)", "oklch(65% 0.13 85)", "oklch(80% 0.13 85)", "oklch(95% 0.13 85)"] },
+      "copper": { "role": "tertiary", "displayName": "Archive Copper", "canonical": "#b4703c", "tonalRamp": ["oklch(15% 0.13 55)", "oklch(25% 0.13 55)", "oklch(35% 0.13 55)", "oklch(45% 0.13 55)", "oklch(55% 0.13 55)", "oklch(65% 0.13 55)", "oklch(80% 0.13 55)", "oklch(95% 0.13 55)"] },
+      "success": { "role": "tertiary", "displayName": "Verified Green", "canonical": "#78b88a", "tonalRamp": ["oklch(15% 0.1 145)", "oklch(25% 0.1 145)", "oklch(35% 0.1 145)", "oklch(45% 0.1 145)", "oklch(55% 0.1 145)", "oklch(65% 0.1 145)", "oklch(80% 0.1 145)", "oklch(95% 0.1 145)"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Profile Statement", "purpose": "Authentication and identity statement only." },
+      "headline": { "displayName": "Daily Headline", "purpose": "Daily greeting and major empty-state moments." },
+      "title": { "displayName": "Workspace Title", "purpose": "Compact uppercase workspace and identity titles." },
+      "body": { "displayName": "Working Text", "purpose": "Records, forms, descriptions, and assistant messages." },
+      "label": { "displayName": "Control Label", "purpose": "Navigation groups, commands, badges, and field context." },
+      "numeric": { "displayName": "Evidence Number", "purpose": "Progress percentages and evidence ledger values." }
+    },
+    "shadows": [
+      { "name": "action-glow", "value": "0 7px 20px rgba(173, 15, 28, .2)", "purpose": "Restrained response cue beneath primary action." },
+      { "name": "record-lift", "value": "0 10px 28px rgba(0,0,0,.12)", "purpose": "Subtle containment for knowledge cards." },
+      { "name": "feature-lift", "value": "0 16px 42px rgba(0,0,0,.24)", "purpose": "Separates the featured next action from the daily brief." },
+      { "name": "floating-menu", "value": "0 18px 50px rgba(0,0,0,.46)", "purpose": "Raises quick-add menus above the shell." },
+      { "name": "modal-authority", "value": "0 24px 80px rgba(0,0,0,.55)", "purpose": "Establishes modal interruption over the blurred scrim." }
+    ],
+    "motion": [
+      { "name": "hover-fast", "value": "140ms ease", "purpose": "Color, border, background, and focus state transitions." },
+      { "name": "entrance-expressive", "value": "260ms cubic-bezier(.22, 1, .36, 1)", "purpose": "Page, drawer, dialog, and toast entrances." },
+      { "name": "reduced-motion", "value": ".01ms", "purpose": "Effectively disables animation when reduced motion is requested." }
+    ],
+    "breakpoints": [
+      { "name": "compact-desktop", "value": "1220px" },
+      { "name": "drawer-shell", "value": "1040px" },
+      { "name": "single-column", "value": "760px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single decisive creation or completion action in a region.",
+      "html": "<button class=\"ds-btn-primary\">ADD RECORD</button>",
+      "css": ".ds-btn-primary { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; padding: 0 15px; border: 1px solid transparent; border-radius: var(--radius-control, 10px); color: var(--text, #f5f3f1); background: var(--crimson, #df2531); box-shadow: 0 7px 20px rgba(173,15,28,.2); font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 650; letter-spacing: .055em; text-transform: uppercase; transition: background 140ms, box-shadow 140ms; } .ds-btn-primary:hover { background: #ef3541; } .ds-btn-primary:active { background: var(--crimson-dark, #a91622); } .ds-btn-primary:focus-visible { outline: 2px solid var(--gold, #d4a950); outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "A contained supporting action that does not compete with creation.",
+      "html": "<button class=\"ds-btn-secondary\">CLEAR SEARCH</button>",
+      "css": ".ds-btn-secondary { min-height: 40px; padding: 0 15px; border: 1px solid #3b383d; border-radius: var(--radius-control, 10px); color: var(--text, #f5f3f1); background: #1b1a1e; font-family: 'Orbitron', sans-serif; font-size: 10px; font-weight: 650; letter-spacing: .055em; text-transform: uppercase; transition: background 140ms, border-color 140ms; } .ds-btn-secondary:hover { border-color: #5a5357; background: #242328; } .ds-btn-secondary:focus-visible { outline: 2px solid var(--gold, #d4a950); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "The everyday local-record field with evidence-gold focus.",
+      "html": "<label class=\"ds-field\"><span>PATH TITLE</span><input placeholder=\"Applied machine learning\"></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 7px; color: #bab3b5; font-family: 'Saira', sans-serif; font-size: 10px; font-weight: 560; } .ds-field input { height: 42px; padding: 0 12px; border: 1px solid #343137; border-radius: var(--radius-control, 10px); outline: none; color: var(--text, #f5f3f1); background: var(--card, #17171b); font: inherit; font-size: 13px; font-weight: 400; } .ds-field input:hover { border-color: #474349; } .ds-field input:focus-visible { border-color: var(--gold, #d4a950); outline: 2px solid var(--gold, #d4a950); outline-offset: 2px; box-shadow: 0 7px 20px rgba(0,0,0,.18); }"
+    },
+    {
+      "name": "Evidence Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "A compact status marker for verified evidence and provider readiness.",
+      "html": "<span class=\"ds-badge-gold\">VERIFIED</span>",
+      "css": ".ds-badge-gold { min-height: 21px; display: inline-flex; align-items: center; padding: 2px 8px; border: 1px solid #5d4b29; border-radius: 999px; color: #e2c477; background: #221d13; font-family: 'Orbitron', sans-serif; font-size: 7px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; }"
+    },
+    {
+      "name": "Active Navigation Item",
+      "kind": "nav",
+      "description": "The persistent orientation marker with a restrained crimson edge.",
+      "html": "<button class=\"ds-nav-active\"><span class=\"ds-nav-edge\"></span><span>Learning Paths</span></button>",
+      "css": ".ds-nav-active { position: relative; width: 200px; min-height: 43px; display: flex; align-items: center; padding: 0 12px; border: 0; border-radius: var(--radius-control, 10px); color: #fff; background: #1a181b; font-family: 'Saira', sans-serif; font-size: 13px; font-weight: 550; text-align: left; transition: color 140ms, background 140ms; } .ds-nav-edge { position: absolute; left: -12px; width: 3px; height: 21px; border-radius: 0 3px 3px 0; background: var(--crimson, #df2531); } .ds-nav-active:hover { background: #222126; } .ds-nav-active:focus-visible { outline: 2px solid var(--gold, #d4a950); outline-offset: 2px; }"
+    },
+    {
+      "name": "Knowledge Record",
+      "kind": "card",
+      "refersTo": "card-record",
+      "description": "The reserved card treatment for authored knowledge and source-linked summaries.",
+      "html": "<article class=\"ds-record-card\"><span class=\"ds-record-kind\">OPERATOR NOTE</span><h3>Retrieval practice</h3><p>Connect the learning claim to the source and keep the next application visible.</p><footer>Operator-authored · no source linked</footer></article>",
+      "css": ".ds-record-card { width: 320px; min-height: 220px; display: flex; flex-direction: column; padding: 21px; border: 1px solid #2d2b30; border-radius: var(--radius-card, 18px); color: var(--text, #f5f3f1); background: #141418; box-shadow: 0 10px 28px rgba(0,0,0,.12); font-family: 'Saira', sans-serif; transition: border-color 140ms; } .ds-record-card:hover { border-color: #474249; } .ds-record-kind { color: #d5a074; font-family: 'Orbitron', sans-serif; font-size: 7px; letter-spacing: .08em; } .ds-record-card h3 { margin: 14px 0 5px; font-size: 16px; font-weight: 590; } .ds-record-card p { margin: 0 0 15px; color: var(--muted, #a6a1a1); font-size: 12px; line-height: 1.6; } .ds-record-card footer { margin-top: auto; padding-top: 13px; border-top: 1px solid var(--line-soft, #222126); color: var(--dim, #918b8f); font-size: 9px; }"
+    },
+    {
+      "name": "Assistant Composer",
+      "kind": "custom",
+      "description": "A clearly local, evidence-caveated prompt surface embedded in the workspace.",
+      "html": "<form class=\"ds-assistant\"><label>ASK ABOUT YOUR LEARNING</label><div><textarea rows=\"2\" placeholder=\"Ask for a plan, a gap, or a next action…\"></textarea><button aria-label=\"Send message\">→</button></div><small>Mock responses can be inaccurate. Verify against source evidence.</small></form>",
+      "css": ".ds-assistant { width: 330px; padding: 14px 17px 16px; border-top: 1px solid var(--line-soft, #222126); color: var(--text, #f5f3f1); background: #101013; font-family: 'Saira', sans-serif; } .ds-assistant label { display: block; margin-bottom: 7px; color: var(--dim, #918b8f); font-family: 'Orbitron', sans-serif; font-size: 7px; letter-spacing: .1em; } .ds-assistant div { position: relative; } .ds-assistant textarea { width: 100%; resize: none; padding: 11px 42px 11px 11px; border: 1px solid #343137; border-radius: 12px; outline: none; color: #eee9e7; background: #19191d; font: inherit; font-size: 11px; line-height: 1.45; } .ds-assistant textarea:focus-visible { border-color: var(--gold, #d4a950); outline: 2px solid var(--gold, #d4a950); outline-offset: 2px; } .ds-assistant button { position: absolute; right: 8px; bottom: 9px; width: 29px; height: 29px; border: 0; border-radius: 8px; color: #fff; background: var(--crimson, #df2531); } .ds-assistant button:hover { background: #ef3541; } .ds-assistant button:focus-visible { outline: 2px solid var(--gold, #d4a950); outline-offset: 2px; } .ds-assistant small { display: block; margin-top: 6px; color: var(--dim, #918b8f); font-size: 8px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Evidence Operations Desk",
+    "overview": "Chiron-ACODEmy is an operate-mode studio control surface for one student. Near-black graphite planes, hairline seams, compact records, and locally bundled Symbrook type make the workspace feel private, disciplined, and built for repeated use. The interface presents learning activity as an evidence trail that should always resolve into a grounded next action.\n\nExpression stays measured: crimson marks action and active state, while gold and copper identify focus, provenance, progress, and skill evidence. Structure carries most of the hierarchy; cards are reserved for repeated records or contained tools. The system explicitly rejects generic stat-card dashboards, purple-gradient AI styling, decorative blobs, and school-portal theatrics.",
+    "keyCharacteristics": [
+      "Dark graphite shell divided by precise hairline seams.",
+      "Dense, calm record views with one obvious next action.",
+      "Crimson action balanced by sparse gold and copper evidence cues.",
+      "An embedded, evidence-aware assistant that belongs to the workspace.",
+      "Local fonts and restrained motion for a dependable offline product."
+    ],
+    "rules": [
+      { "name": "The Scarce Signal Rule", "body": "A region gets at most one crimson action voice and one metal evidence voice; rarity preserves meaning.", "section": "colors" },
+      { "name": "The Semantic Metal Rule", "body": "Gold and copper communicate focus or evidence, never ambient decoration.", "section": "colors" },
+      { "name": "The Readability First Rule", "body": "Paragraphs and form content stay in Saira; Orbitron never becomes a body face.", "section": "typography" },
+      { "name": "The Measurable Evidence Rule", "body": "Turret Road is reserved for numbers that represent progress, status, or stored evidence.", "section": "typography" },
+      { "name": "The Workspace First Rule", "body": "Preserve persistent orientation and a visible primary add action before adding secondary summaries.", "section": "layout" },
+      { "name": "The Flat-by-Default Rule", "body": "Static hierarchy comes from tonal planes and seams; elevation is reserved for containment or temporary state.", "section": "elevation" },
+      { "name": "The No Nested Cards Rule", "body": "A contained card may hold rows or fields, but never another decorative card shell.", "section": "shapes" }
+    ],
+    "dos": [
+      "Do start each workspace with the next useful learning action and keep its evidence nearby.",
+      "Do use ruled rows for collections and reserve cards for repeatable knowledge records or contained tools.",
+      "Do preserve visible keyboard focus, labelled controls, dialog semantics, progress semantics, and readable contrast.",
+      "Do keep assistant context, local/mock status, and verification guidance visible.",
+      "Do keep the local bundled type hierarchy: Saira for reading, Orbitron for terse labels, Turret Road for evidence numbers."
+    ],
+    "donts": [
+      "Don't convert the home view into a generic grid of stat cards.",
+      "Don't flood a region with crimson or use gold/copper as ambient decoration.",
+      "Don't use purple AI gradients, decorative blobs, orbs, oversized marketing heroes, or school-portal styling.",
+      "Don't nest cards, animate with bounce, or shrink controls on press.",
+      "Don't make the assistant appear authoritative without showing its context, offline/mock boundary, and evidence caveat."
+    ]
+  }
+}

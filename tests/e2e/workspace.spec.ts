@@ -1,0 +1,98 @@
+import { _electron as electron, expect, test } from '@playwright/test'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+test('core records and assistant persist across an Electron restart', async () => {
+  const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'chiron-e2e-'))
+  const packagedExecutable = process.env.CHIRON_EXECUTABLE
+  const launch = () => electron.launch({
+    ...(packagedExecutable ? { executablePath: packagedExecutable, args: [] } : { args: ['.'] }),
+    cwd: process.cwd(),
+    env: { ...process.env, CHIRON_E2E: '1', CHIRON_USER_DATA_DIR: userData },
+  })
+
+  let app = await launch()
+  let page = await app.firstWindow()
+  await page.getByLabel('Your name').fill('Alex Student')
+  await page.getByLabel('Current focus').fill('Secure desktop systems')
+  await page.getByRole('button', { name: 'Create local workspace' }).click()
+  await expect(page.getByText('Welcome back, Alex.')).toBeVisible()
+  await page.getByRole('button', { name: 'Enter workspace' }).click()
+  await expect(page.getByText('Good', { exact: false }).first()).toBeVisible()
+
+  await page.getByRole('button', { name: 'Add record' }).click()
+  await page.getByRole('menuitem', { name: /Learning path/ }).click()
+  await page.getByLabel('Path title').fill('Secure Electron')
+  await page.getByLabel('Outcome').fill('Build a safe local desktop application')
+  await page.getByLabel('Progress').fill('20')
+  await page.getByLabel('Next action').fill('Review preload boundaries')
+  await page.getByRole('button', { name: 'Save learning path' }).click()
+  await page.getByRole('button', { name: 'Learning paths' }).click()
+  await expect(page.getByRole('heading', { name: 'Secure Electron', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Edit record' }).click()
+  await page.getByLabel('Progress').fill('35')
+  await page.getByRole('button', { name: 'Save learning path' }).click()
+  await expect(page.getByText('35%')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Sources', exact: true }).click()
+  await page.getByRole('button', { name: 'Add new' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).not.toBeVisible()
+  await page.getByRole('button', { name: 'Add new' }).click()
+  await page.getByLabel('Source title').fill('Temporary source')
+  await page.getByRole('button', { name: 'Save source' }).click()
+  await page.getByRole('button', { name: 'Delete record' }).click()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('alertdialog')).not.toBeVisible()
+  await page.getByRole('button', { name: 'Delete record' }).click()
+  await page.getByRole('button', { name: 'Delete permanently' }).click()
+  await expect(page.getByText('Temporary source')).not.toBeVisible()
+  await page.getByRole('button', { name: 'Add new' }).click()
+  await page.getByLabel('Source title').fill('Electron Security Checklist')
+  await page.getByLabel('URL or local reference').fill('https://www.electronjs.org/docs/latest/tutorial/security')
+  await page.getByLabel('Why this source matters').fill('Primary security guidance for Electron applications.')
+  await page.getByRole('button', { name: 'Save source' }).click()
+  await page.getByLabel('Search sources').fill('no matching source')
+  await expect(page.getByText(/No records match/)).toBeVisible()
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(page.getByText('Electron Security Checklist')).toBeVisible()
+
+  await page.getByRole('button', { name: 'Knowledge base' }).click()
+  await page.getByRole('button', { name: 'Add new' }).click()
+  await page.getByLabel('Title').fill('Renderer boundary notes')
+  await page.getByLabel('Content').fill('Context isolation keeps privileged APIs out of the renderer.')
+  await page.getByLabel('Tags').fill('electron, security')
+  await page.getByRole('button', { name: 'Save knowledge record' }).click()
+
+  await page.getByRole('button', { name: 'Certifications' }).click()
+  await page.getByRole('button', { name: 'Add new' }).click()
+  await page.getByLabel('Certification or evidence title').fill('Desktop Security Lab')
+  await page.getByLabel('Skill demonstrated').fill('Electron threat modeling')
+  await page.getByLabel('Evidence', { exact: true }).fill('Documented IPC attack surface and mitigations.')
+  await page.getByRole('button', { name: 'Save certification' }).click()
+
+  await page.getByRole('button', { name: 'Assistant Mock', exact: true }).click()
+  fs.mkdirSync('screenshots', { recursive: true })
+  await page.locator('#assistant-full').fill('What should I study next?')
+  await page.getByRole('button', { name: 'Send message' }).click()
+  await expect(page.getByText(/Review preload boundaries/)).toBeVisible()
+  await page.screenshot({ path: 'screenshots/wo-0001-desktop.png', fullPage: true })
+
+  await app.close()
+  app = await launch()
+  page = await app.firstWindow()
+  await expect(page.getByText('Welcome back, Alex.')).toBeVisible()
+  await page.getByRole('button', { name: 'Enter workspace' }).click()
+  await page.getByRole('button', { name: 'Today' }).click()
+  await page.screenshot({ path: 'screenshots/wo-0001-home.png' })
+  await page.getByRole('button', { name: 'Learning paths' }).click()
+  await expect(page.getByRole('heading', { name: 'Secure Electron', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Sources', exact: true }).click()
+  await expect(page.getByText('Electron Security Checklist')).toBeVisible()
+  await page.getByRole('button', { name: 'Knowledge base' }).click()
+  await expect(page.getByText('Renderer boundary notes')).toBeVisible()
+  await page.getByRole('button', { name: 'Certifications' }).click()
+  await expect(page.getByText('Desktop Security Lab')).toBeVisible()
+  await app.close()
+})

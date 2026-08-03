@@ -1,0 +1,98 @@
+const fs = require('node:fs')
+const path = require('node:path')
+
+const DATA_VERSION = 1
+const MAX_DATA_BYTES = 2 * 1024 * 1024
+const COLLECTIONS = ['learningPaths', 'sources', 'notes', 'certifications', 'assistantMessages']
+
+function createDefaultData() {
+  return {
+    version: DATA_VERSION,
+    profile: null,
+    learningPaths: [],
+    sources: [],
+    notes: [],
+    certifications: [],
+    assistantMessages: [],
+    settings: {
+      providerMode: 'mock',
+      showAssistant: true,
+    },
+    updatedAt: new Date().toISOString(),
+  }
+}
+
+function cleanText(value, max = 10000) {
+  return typeof value === 'string' ? value.slice(0, max) : ''
+}
+
+function cleanRecord(record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return null
+  const cleaned = {}
+  for (const [key, value] of Object.entries(record)) {
+    if (typeof value === 'string') cleaned[key] = cleanText(value)
+    else if (typeof value === 'number' && Number.isFinite(value)) cleaned[key] = value
+    else if (typeof value === 'boolean') cleaned[key] = value
+    else if (Array.isArray(value)) cleaned[key] = value.slice(0, 100).map((item) => cleanText(item, 200))
+  }
+  return typeof cleaned.id === 'string' ? cleaned : null
+}
+
+function normalizeData(candidate) {
+  const defaults = createDefaultData()
+  if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return defaults
+
+  const normalized = { ...defaults }
+  if (candidate.profile && typeof candidate.profile === 'object' && !Array.isArray(candidate.profile)) {
+    normalized.profile = {
+      id: cleanText(candidate.profile.id, 100),
+      name: cleanText(candidate.profile.name, 80),
+      focus: cleanText(candidate.profile.focus, 160),
+      createdAt: cleanText(candidate.profile.createdAt, 80),
+    }
+    if (!normalized.profile.id || !normalized.profile.name) normalized.profile = null
+  }
+
+  for (const key of COLLECTIONS) {
+    normalized[key] = Array.isArray(candidate[key])
+      ? candidate[key].slice(0, 1000).map(cleanRecord).filter(Boolean)
+      : []
+  }
+
+  normalized.settings = {
+    providerMode: 'mock',
+    showAssistant: candidate.settings?.showAssistant !== false,
+  }
+  normalized.updatedAt = new Date().toISOString()
+  return normalized
+}
+
+function createJsonStore(filePath) {
+  return {
+    load() {
+      try {
+        return normalizeData(JSON.parse(fs.readFileSync(filePath, 'utf8')))
+      } catch (error) {
+        if (error.code !== 'ENOENT') {
+          const backup = `${filePath}.corrupt-${Date.now()}`
+          try { fs.copyFileSync(filePath, backup) } catch { /* best effort recovery */ }
+        }
+        return createDefaultData()
+      }
+    },
+    save(candidate) {
+      const normalized = normalizeData(candidate)
+      const serialized = JSON.stringify(normalized, null, 2)
+      if (Buffer.byteLength(serialized, 'utf8') > MAX_DATA_BYTES) {
+        throw new Error('Local workspace exceeds the 2 MB safety limit.')
+      }
+      fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 })
+      const temporaryPath = `${filePath}.tmp`
+      fs.writeFileSync(temporaryPath, serialized, { encoding: 'utf8', mode: 0o600 })
+      fs.renameSync(temporaryPath, filePath)
+      return normalized
+    },
+  }
+}
+
+module.exports = { createDefaultData, createJsonStore, normalizeData, MAX_DATA_BYTES }
