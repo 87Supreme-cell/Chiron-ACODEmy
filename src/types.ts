@@ -64,7 +64,14 @@ export interface AppData {
   settings: AppSettings
   updatedAt: string
 }
-export interface AppMeta { version: string; dataPath: string; platform: string }
+export interface AppMeta { version: string; buildId: string; architecture: string; dataPath: string; platform: string }
+
+export interface DiagnosticSummaryResult {
+  ok: boolean
+  summary?: string
+  message?: string
+  errorCode?: string
+}
 
 export interface ProviderStatus {
   state: 'unconfigured' | 'ready' | 'error'

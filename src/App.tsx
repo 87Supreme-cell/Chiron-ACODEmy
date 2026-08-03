@@ -6,6 +6,7 @@ import {
   Check,
   ChevronRight,
   CircleAlert,
+  ClipboardCopy,
   Eye,
   FileText,
   Globe2,
@@ -115,7 +116,7 @@ function App() {
       })
       .catch(() => {
         commitData(createEmptyData())
-        setMeta({ version: 'unavailable', dataPath: 'Storage unavailable', platform: 'unknown' })
+        setMeta({ version: 'unavailable', buildId: 'unavailable', architecture: 'unknown', dataPath: 'Storage unavailable', platform: 'unknown' })
         setProviderStatus({ state: 'error', hasKey: false, secureStorageAvailable: false, errorCode: 'status_unavailable', message: 'Provider status is unavailable. Local guidance remains active.' })
       })
   }, [])
@@ -508,6 +509,8 @@ function SettingsView({ data, meta, providerStatus, onUpdate, onProviderStatusCh
   const [model, setModel] = useState(data.settings.providerModel)
   const [localOnly, setLocalOnly] = useState(data.settings.localOnly)
   const [providerMessage, setProviderMessage] = useState<string | null>(null)
+  const [diagnosticMessage, setDiagnosticMessage] = useState<{ text: string; ok: boolean } | null>(null)
+  const [copyingDiagnostics, setCopyingDiagnostics] = useState(false)
   const [savingKey, setSavingKey] = useState(false)
   const [confirmRemoveKey, setConfirmRemoveKey] = useState(false)
   const [lifecycleAction, setLifecycleAction] = useState<'load' | 'clear' | 'reset' | null>(null)
@@ -570,6 +573,18 @@ function SettingsView({ data, meta, providerStatus, onUpdate, onProviderStatusCh
     }, localOnly ? 'Offline local mode saved.' : 'Live provider mode enabled. Context review is required before the first request.')
     setProviderMessage(localOnly ? 'Local-only mode is active.' : 'Live mode is enabled. The first request will show its context before anything is sent.')
   }
+  const copyDiagnostics = async () => {
+    setCopyingDiagnostics(true)
+    setDiagnosticMessage(null)
+    try {
+      const result = await workspaceRepository.copyDiagnosticSummary()
+      setDiagnosticMessage({ text: result.message ?? (result.ok ? 'Diagnostic summary copied.' : 'Diagnostic summary could not be copied. No data was sent.'), ok: result.ok })
+    } catch {
+      setDiagnosticMessage({ text: 'Diagnostic summary could not be copied. No data was sent.', ok: false })
+    } finally {
+      setCopyingDiagnostics(false)
+    }
+  }
   return <div className="page settings-page">
     <section className="settings-section"><div><h2>Local profile</h2><p>Shown in this workspace only.</p></div><form onSubmit={(event) => { event.preventDefault(); if (data.profile && name.trim()) onUpdate({ ...data, profile: { ...data.profile, name: name.trim(), focus: focus.trim() } }) }}><Field label="Name"><input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></Field><Field label="Current focus"><input value={focus} onChange={(event) => setFocus(event.target.value)} maxLength={160} /></Field><button className="button button--secondary" type="submit">Save profile</button></form></section>
     <section className="settings-section settings-section--provider"><div><h2>Assistant provider</h2><p>Local guidance is always available. Live mode sends only reviewed context to your chosen provider.</p></div><div className="provider-settings">
@@ -585,7 +600,7 @@ function SettingsView({ data, meta, providerStatus, onUpdate, onProviderStatusCh
       {providerMessage && <div className="provider-message" role="status"><ShieldCheck size={15} /><span>{providerMessage}</span></div>}
     </div></section>
     <section className="settings-section"><div><h2>Workspace lifecycle</h2><p>Use synthetic data for a presentation, replay the guided route, or return this app to a fresh local state.</p></div><div className="lifecycle-panel"><div className="lifecycle-status"><span className={data.workspaceMode === 'demo' ? 'demo-pill' : 'badge badge--neutral'}>{data.workspaceMode === 'demo' ? 'Demo Mode' : 'Personal workspace'}</span><small>{data.workspaceMode === 'demo' ? 'All visible learning records are synthetic. Live AI remains off.' : 'Your current local records are active.'}</small></div><button className="button button--secondary" onClick={() => setLifecycleAction('load')}><Sparkles size={16} /> {data.workspaceMode === 'demo' ? 'Reload demo workspace' : 'Load demo workspace'}</button><button className="button button--ghost" onClick={onReplay}><RotateCcw size={16} /> Replay Start here walkthrough</button>{data.workspaceMode === 'demo' && <button className="button button--ghost" onClick={() => setLifecycleAction('clear')}>Clear demo workspace</button>}<button className="button button--danger" onClick={() => setLifecycleAction('reset')}>Reset local workspace</button><p>Clear demo keeps any separately stored provider key but forces local-only mode. Full reset also removes the encrypted key.</p></div></section>
-    <section className="settings-section"><div><h2>Storage and safety</h2><p>Workspace records are stored in a private local JSON file. Provider secrets are kept separately.</p></div><div><div className="storage-panel"><div><span>Data location</span><code>{meta?.dataPath ?? 'Loading…'}</code></div><div><span>App version</span><strong>{meta?.version ?? '—'}</strong></div><div><span>Assistant mode</span><strong>{display.label}</strong></div></div><ul className="safety-list"><li><Check size={15} />Renderer has no Node.js or key-reading access</li><li><Check size={15} />No crawler, tools, telemetry, or background requests</li><li><Check size={15} />Source and note text is labelled untrusted data</li></ul></div></section>
+    <section className="settings-section"><div><h2>Storage and release support</h2><p>Workspace records stay in a private local JSON file. Release diagnostics are copied only when you ask.</p></div><div><div className="storage-panel"><div><span>Data location</span><code>{meta?.dataPath ?? 'Loading…'}</code></div><div><span>Release build</span><strong>{meta?.buildId ?? '—'}</strong></div><div><span>Architecture</span><strong>{meta?.architecture ?? '—'}</strong></div><div><span>Assistant mode</span><strong>{display.label}</strong></div></div><div className="diagnostic-support"><div><strong>Privacy-safe issue details</strong><p>Copies version, platform, workspace mode, provider status, and record counts. It excludes names, learning content, URLs, file paths, provider configuration, credentials, and the data location above.</p></div><button className="button button--secondary" type="button" disabled={copyingDiagnostics} onClick={() => { void copyDiagnostics() }}><ClipboardCopy size={16} /> {copyingDiagnostics ? 'Copying…' : 'Copy diagnostic summary'}</button>{diagnosticMessage && <div className={`provider-message ${diagnosticMessage.ok ? '' : 'provider-message--error'}`} role="status">{diagnosticMessage.ok ? <ShieldCheck size={15} /> : <CircleAlert size={15} />}<span>{diagnosticMessage.text}</span></div>}</div><ul className="safety-list"><li><Check size={15} />Renderer has no Node.js or key-reading access</li><li><Check size={15} />No crawler, tools, telemetry, or background requests</li><li><Check size={15} />Source and note text is labelled untrusted data</li></ul></div></section>
     <section className="settings-section settings-section--last"><div><h2>Workspace session</h2><p>Return to the local profile shell. This does not encrypt or sign out of macOS.</p></div><button className="button button--secondary" onClick={onLock}><LockKeyhole size={16} /> Lock workspace shell</button></section>
     {confirmRemoveKey && <ConfirmDialog title="Remove the provider key?" body="This deletes the encrypted local credential and returns the assistant to local-only mode. Workspace records are not affected." cancelLabel="Keep key" confirmLabel="Remove key" onCancel={() => setConfirmRemoveKey(false)} onConfirm={() => { void removeKey() }} />}
     {lifecycleAction && <TypedConfirmDialog action={lifecycleAction} hasRecords={hasWorkspaceRecords(data)} onCancel={() => setLifecycleAction(null)} onConfirm={() => { const action = lifecycleAction; setLifecycleAction(null); if (action === 'load') void onLoadDemo(); if (action === 'clear') void onClearDemo(); if (action === 'reset') void onReset() }} />}

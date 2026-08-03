@@ -21,6 +21,19 @@ The current MVP includes:
 
 Live provider mode is disabled by default and requires a user-supplied key plus explicit context approval. No crawler, Coursera integration, cloud sync, autonomous tools, updater, signing, or notarization is enabled.
 
+## Internal Tester Quickstart
+
+The current direct internal build is Chiron-ACODEmy `0.1.0-internal-arm64` for Apple-silicon Macs running macOS 12 or newer.
+
+1. Obtain `Chiron-ACODEmy-0.1.0-arm64.dmg` and its SHA-256 through the authorized internal handoff.
+2. Verify the checksum against [`outputs/WO-0006_RELEASE_MANIFEST.md`](outputs/WO-0006_RELEASE_MANIFEST.md).
+3. Open the DMG, drag Chiron-ACODEmy to Applications, and launch it.
+4. If macOS blocks the known unsigned build, follow the narrow per-app instructions in [`docs/INTERNAL_RELEASE_GUIDE.md`](docs/INTERNAL_RELEASE_GUIDE.md); do not disable Gatekeeper globally.
+5. Choose **Load demo workspace** for the five-minute product path, or set up a personal local workspace.
+6. Leave **Local only** enabled to skip provider credentials. Settings can clear the demo, reset all local data, and copy a privacy-safe diagnostic summary.
+
+See the [internal release guide](docs/INTERNAL_RELEASE_GUIDE.md) for installation, demo/reset, provider, diagnostics, issue-reporting, and cleanup instructions. Release owners should use the [internal release checklist](docs/RELEASE_CHECKLIST.md).
+
 ## Development
 
 Requirements: Node.js 22 or newer and npm.
@@ -49,7 +62,16 @@ The Electron workflow tests cover core records, all local assistant actions, pro
 npm run package:dmg
 ```
 
-The output is written to `release/Chiron-ACODEmy-<version>-arm64.dmg`. The WO-0001 installer is intentionally unsigned and unnotarized, so macOS Gatekeeper will not treat it as a publicly trusted application.
+The output is written to `release/Chiron-ACODEmy-<version>-arm64.dmg`. The internal installer is intentionally unsigned and unnotarized, so macOS Gatekeeper will not treat it as a publicly trusted application.
+
+After the final package build, bind the artifact to the tracked release manifest and verify it:
+
+```bash
+npm run release:manifest
+npm run release:verify
+```
+
+Do not rebuild the DMG after generating the promoted checksum; rebuilding can change the bytes and invalidate the manifest.
 
 ## Local Data
 
@@ -69,4 +91,4 @@ Read AGENTS.md, docs/OPERATING_CHARTER.md, docs/DESIGN_DIRECTION.md, docs/SYMBRO
 
 ## Governance
 
-This repo is governed by work orders and change orders. The implemented product foundation begins with `docs/work-orders/WO-0001.md`, the local usefulness pass is `docs/work-orders/WO-0002.md`, guarded provider wiring is `docs/work-orders/WO-0003.md`, and the external learning capture workflow is `docs/work-orders/WO-0004.md`.
+This repo is governed by work orders and change orders. Implemented scope is recorded in `docs/work-orders/WO-0001.md` through `docs/work-orders/WO-0006.md`.

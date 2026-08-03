@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('chiron', Object.freeze({
   saveWorkspace: (data) => ipcRenderer.invoke('workspace:save', data),
   resetWorkspace: () => ipcRenderer.invoke('workspace:reset'),
   getAppMeta: () => ipcRenderer.invoke('app:meta'),
+  copyDiagnosticSummary: () => ipcRenderer.invoke('diagnostics:copy'),
   getProviderStatus: () => ipcRenderer.invoke('provider:status'),
   saveProviderKey: (key) => ipcRenderer.invoke('provider:save-key', key),
   deleteProviderKey: () => ipcRenderer.invoke('provider:delete-key'),

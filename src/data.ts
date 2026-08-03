@@ -1,4 +1,4 @@
-import type { AppData, ExternalOperationResult, ExternalWorkBundle, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus, WorkspaceResetResult } from './types'
+import type { AppData, DiagnosticSummaryResult, ExternalOperationResult, ExternalWorkBundle, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus, WorkspaceResetResult } from './types'
 
 export const createEmptyData = (): AppData => ({
   version: 3,
@@ -45,7 +45,11 @@ export const workspaceRepository = {
   },
   async meta() {
     if (window.chiron) return window.chiron.getAppMeta()
-    return { version: 'browser-preview', dataPath: 'Browser preview storage', platform: 'browser' }
+    return { version: 'browser-preview', buildId: 'browser-preview', architecture: 'browser', dataPath: 'Browser preview storage', platform: 'browser' }
+  },
+  async copyDiagnosticSummary(): Promise<DiagnosticSummaryResult> {
+    if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'Diagnostic copy is available in the desktop app.' }
+    return window.chiron.copyDiagnosticSummary()
   },
   async providerStatus(): Promise<ProviderStatus> {
     if (window.chiron) return window.chiron.getProviderStatus()

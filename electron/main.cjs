@@ -1,9 +1,10 @@
-const { app, BrowserWindow, dialog, ipcMain, safeStorage, session, shell } = require('electron')
+const { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, session, shell } = require('electron')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { createProviderService } = require('./provider.cjs')
 const { createExternalService } = require('./external.cjs')
 const { createJsonStore } = require('./store.cjs')
+const { buildDiagnosticSummary } = require('./diagnostics.cjs')
 
 const isE2E = process.env.CHIRON_E2E === '1'
 const isDevelopment = !app.isPackaged && !isE2E
@@ -40,9 +41,28 @@ function registerIpc() {
   }))
   ipcMain.handle('app:meta', trustedHandler(() => ({
     version: app.getVersion(),
+    buildId: `${app.getVersion()}-internal-${process.arch}`,
+    architecture: process.arch,
     dataPath: path.join(app.getPath('userData'), 'workspace.json'),
     platform: process.platform,
   })))
+  ipcMain.handle('diagnostics:copy', trustedHandler(async () => {
+    try {
+      const version = app.getVersion()
+      const summary = buildDiagnosticSummary({
+        appVersion: version,
+        buildId: `${version}-internal-${process.arch}`,
+        architecture: process.arch,
+        platform: process.platform,
+        data: store.load(),
+        providerStatus: await provider.status(),
+      })
+      clipboard.writeText(summary)
+      return { ok: true, summary, message: 'Diagnostic summary copied. Paste it into your internal issue report.' }
+    } catch {
+      return { ok: false, errorCode: 'diagnostics_unavailable', message: 'The diagnostic summary could not be copied. No data was sent.' }
+    }
+  }))
   ipcMain.handle('provider:status', trustedHandler(() => provider.status()))
   ipcMain.handle('provider:save-key', trustedHandler((key) => provider.saveKey(key)))
   ipcMain.handle('provider:delete-key', trustedHandler(() => provider.deleteKey()))

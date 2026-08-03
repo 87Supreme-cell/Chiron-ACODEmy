@@ -261,6 +261,10 @@ Demo state remains visible after entry through a narrow gold-outlined `Demo Mode
 
 Lifecycle actions live in the ruled Settings workspace with the current personal/demo state written first. Demo loading is secondary, walkthrough replay is ghosted utility, and reset is the sole danger voice. Replacement, demo clearing, and full reset use the existing modal-authority surface and require the exact visible phrase before the destructive control enables. Consequences—including what happens to local records, live mode, provider consent, and the separately stored provider key—remain visible in plain language before confirmation.
 
+### Release Support and Diagnostics
+
+Release identity and issue support remain inside the existing ruled Settings workspace. Version/build, architecture, and assistant mode use the same compact storage ledger. The diagnostic action is secondary and plain: its adjacent copy names the allowlisted metadata and the private fields excluded before the user copies anything. Success or failure uses the established inline status treatment. There is no report modal, cloud destination, telemetry state, or new visual subsystem.
+
 ### Assistant Panel
 
 The assistant is a first-class workspace rail, not a pasted chat widget. A gold orbit, an explicit Offline Local Mode / Provider Ready / Provider Error status, and a horizontal context strip establish what it can see and whether data can leave the device. Assistant messages use neutral graphite; user messages use a restrained crimson tint and mirrored corner shape. Six suggested prompts expose the supported student decisions. The composer states whether guidance is local or live and preserves the evidence caveat; loading is communicated through a small gold-shifting typing indicator and an `aria-live` message region.
