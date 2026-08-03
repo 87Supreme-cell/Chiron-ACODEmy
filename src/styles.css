@@ -148,6 +148,19 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 
 .progress { width: 100%; height: 4px; overflow: hidden; border-radius: 99px; background: #302d31; }
 .progress i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--crimson), #ed5a61); }
+.recommendation-section { padding: 27px 0 29px; border-bottom: 1px solid var(--line-soft); }
+.recommendation-list { border-top: 1px solid var(--line); }
+.recommendation-row { width: 100%; min-height: 72px; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 13px 2px; border: 0; border-bottom: 1px solid var(--line-soft); color: inherit; background: transparent; text-align: left; }
+.recommendation-row:hover { background: var(--raised); }
+.recommendation-row:hover .recommendation-copy strong, .recommendation-row:hover .recommendation-action { color: var(--text); }
+.recommendation-rank { width: 25px; height: 25px; display: grid; place-items: center; border: 1px solid var(--crimson-dark); border-radius: 50%; color: var(--text); background: var(--raised); font-family: 'Turret Road'; font-size: 13px; font-weight: 700; }
+.recommendation-row--gold .recommendation-rank { border-color: var(--gold); color: var(--gold); }
+.recommendation-row--copper .recommendation-rank { border-color: var(--copper); color: var(--copper); }
+.recommendation-row--neutral .recommendation-rank { border-color: var(--line); color: var(--muted); }
+.recommendation-copy { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.recommendation-copy strong { overflow-wrap: anywhere; font-size: 13px; font-weight: 590; transition: color 140ms; }
+.recommendation-copy small { max-width: 760px; color: var(--muted); font-size: 13px; line-height: 1.45; }
+.recommendation-action { display: flex; align-items: center; gap: 3px; color: var(--dim); font-family: 'Orbitron'; font-size: 9px; font-weight: 650; letter-spacing: .08em; text-transform: uppercase; transition: color 140ms; white-space: nowrap; }
 .home-columns { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(240px, .75fr); gap: 44px; padding-top: 30px; }
 .section-heading { min-height: 30px; display: flex; align-items: center; justify-content: space-between; margin: 0 0 13px; }
 .section-heading:not(:first-child) { margin-top: 34px; }
@@ -227,6 +240,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .badge--gold { color: #e2c477; border-color: #5d4b29; background: #221d13; }
 .badge--copper { color: #d5a074; border-color: #604128; background: #251b14; }
 .empty-prompt { max-width: 480px; min-height: 310px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; margin: 38px auto; }
+.daily-brief .empty-prompt { min-height: 220px; margin: 18px auto 4px; }
 .empty-prompt > span { width: 52px; height: 52px; display: grid; place-items: center; margin-bottom: 18px; border: 1px solid #463a2e; border-radius: 15px; color: var(--gold); background: #1b1712; }
 .empty-prompt h3 { margin: 0 0 7px; font-size: 23px; font-weight: 580; letter-spacing: -.025em; }
 .empty-prompt p { margin: 0 0 20px; color: var(--muted); font-size: 13px; line-height: 1.55; }
@@ -275,6 +289,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .assistant-panel--full { height: calc(100vh - 142px); min-height: 540px; border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; background: #0e0e11; }
 .assistant-panel--full .assistant-welcome { margin-top: 8vh; }
 .assistant-panel--full .message-list { padding-right: max(18px, 12%); padding-left: max(18px, 12%); }
+.assistant-panel--full .suggestions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 
 .settings-page { max-width: 980px; }
 .settings-section { display: grid; grid-template-columns: minmax(200px, .75fr) minmax(360px, 1.25fr); gap: 48px; padding: 28px 0; border-bottom: 1px solid var(--line-soft); }
@@ -348,6 +363,8 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .daily-heading h2 { font-size: 28px; }
   .next-action { grid-template-columns: 1fr; }
   .next-action .button { width: 100%; }
+  .recommendation-row { grid-template-columns: 30px minmax(0, 1fr); }
+  .recommendation-action { grid-column: 2; justify-self: start; }
   .home-columns, .settings-section { grid-template-columns: 1fr; }
   .evidence-column { padding-top: 10px; }
   .path-row { grid-template-columns: 1fr; gap: 10px; }
@@ -359,6 +376,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
   .record-progress .progress { flex: 1; }
   .record-progress .record-actions, .record-side .record-actions { margin-left: auto; }
   .note-grid { grid-template-columns: 1fr; }
+  .assistant-panel--full .suggestions { grid-template-columns: 1fr; }
   .field-row { grid-template-columns: 1fr; }
   .auth-screen { grid-template-columns: 1fr; }
   .auth-aside { min-height: 42vh; padding: 32px; }

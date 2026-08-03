@@ -5,21 +5,37 @@ import path from 'node:path'
 
 test('core records and assistant persist across an Electron restart', async () => {
   const userData = fs.mkdtempSync(path.join(os.tmpdir(), 'chiron-e2e-'))
+  const runtimeErrors: string[] = []
+  const failedRequests: string[] = []
+  const remoteRequests: string[] = []
   const packagedExecutable = process.env.CHIRON_EXECUTABLE
   const launch = () => electron.launch({
     ...(packagedExecutable ? { executablePath: packagedExecutable, args: [] } : { args: ['.'] }),
     cwd: process.cwd(),
     env: { ...process.env, CHIRON_E2E: '1', CHIRON_USER_DATA_DIR: userData },
   })
+  const observe = (window: Awaited<ReturnType<Awaited<ReturnType<typeof launch>>['firstWindow']>>) => {
+    window.on('console', (message) => { if (message.type() === 'error') runtimeErrors.push(message.text()) })
+    window.on('pageerror', (error) => runtimeErrors.push(error.message))
+    window.on('requestfailed', (request) => failedRequests.push(`${request.url()} ${request.failure()?.errorText ?? ''}`))
+    window.on('request', (request) => { if (!request.url().startsWith('file://')) remoteRequests.push(request.url()) })
+  }
 
   let app = await launch()
   let page = await app.firstWindow()
+  observe(page)
   await page.getByLabel('Your name').fill('Alex Student')
   await page.getByLabel('Current focus').fill('Secure desktop systems')
   await page.getByRole('button', { name: 'Create local workspace' }).click()
   await expect(page.getByText('Welcome back, Alex.')).toBeVisible()
   await page.getByRole('button', { name: 'Enter workspace' }).click()
   await expect(page.getByText('Good', { exact: false }).first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Recommended next' })).toBeVisible()
+  await expect(page.getByText('Set the learning direction')).toBeVisible()
+  await expect(page.getByText('Anchor the work in a source')).toBeVisible()
+  fs.mkdirSync('screenshots', { recursive: true })
+  await page.waitForTimeout(320)
+  await page.screenshot({ path: 'screenshots/wo-0002-empty.png' })
 
   await page.getByRole('button', { name: 'Add record' }).click()
   await page.getByRole('menuitem', { name: /Learning path/ }).click()
@@ -34,6 +50,8 @@ test('core records and assistant persist across an Electron restart', async () =
   await page.getByLabel('Progress').fill('35')
   await page.getByRole('button', { name: 'Save learning path' }).click()
   await expect(page.getByText('35%')).toBeVisible()
+  await page.getByRole('button', { name: 'Today', exact: true }).click()
+  await expect(page.getByText('Review preload boundaries', { exact: true }).first()).toBeVisible()
 
   await page.getByRole('button', { name: 'Sources', exact: true }).click()
   await page.getByRole('button', { name: 'Add new' }).click()
@@ -50,6 +68,7 @@ test('core records and assistant persist across an Electron restart', async () =
   await expect(page.getByText('Temporary source')).not.toBeVisible()
   await page.getByRole('button', { name: 'Add new' }).click()
   await page.getByLabel('Source title').fill('Electron Security Checklist')
+  await page.getByLabel('Trust status').selectOption('verified')
   await page.getByLabel('URL or local reference').fill('https://www.electronjs.org/docs/latest/tutorial/security')
   await page.getByLabel('Why this source matters').fill('Primary security guidance for Electron applications.')
   await page.getByRole('button', { name: 'Save source' }).click()
@@ -63,6 +82,7 @@ test('core records and assistant persist across an Electron restart', async () =
   await page.getByLabel('Title').fill('Renderer boundary notes')
   await page.getByLabel('Content').fill('Context isolation keeps privileged APIs out of the renderer.')
   await page.getByLabel('Tags').fill('electron, security')
+  await page.getByLabel('Linked source').selectOption({ label: 'Electron Security Checklist' })
   await page.getByRole('button', { name: 'Save knowledge record' }).click()
 
   await page.getByRole('button', { name: 'Certifications' }).click()
@@ -72,27 +92,50 @@ test('core records and assistant persist across an Electron restart', async () =
   await page.getByLabel('Evidence', { exact: true }).fill('Documented IPC attack surface and mitigations.')
   await page.getByRole('button', { name: 'Save certification' }).click()
 
-  await page.getByRole('button', { name: 'Assistant Mock', exact: true }).click()
-  fs.mkdirSync('screenshots', { recursive: true })
-  await page.locator('#assistant-full').fill('What should I study next?')
-  await page.getByRole('button', { name: 'Send message' }).click()
-  await expect(page.getByText(/Review preload boundaries/)).toBeVisible()
-  await page.screenshot({ path: 'screenshots/wo-0001-desktop.png', fullPage: true })
+  await page.getByRole('button', { name: 'Assistant Local', exact: true }).click()
+  const ask = async (prompt: string, expected: string | RegExp) => {
+    await page.locator('#assistant-full').fill(prompt)
+    await page.getByRole('button', { name: 'Send message' }).click()
+    await expect(page.getByText(expected).last()).toBeVisible()
+  }
+  await ask('What should I work on next?', /Review preload boundaries/)
+  await ask('Build me a study plan', /Study plan — 65 minutes/)
+  await ask('What skills am I developing?', /Electron threat modeling/)
+  await ask('What sources support this?', /Electron Security Checklist/)
+  await ask('What gaps do I have?', /Current gaps/)
+  await ask('Summarize my current progress', /1 active path averaging 35% complete/)
+  await page.waitForTimeout(320)
+  await page.screenshot({ path: 'screenshots/wo-0002-assistant.png', fullPage: true })
 
   await app.close()
   app = await launch()
   page = await app.firstWindow()
+  observe(page)
   await expect(page.getByText('Welcome back, Alex.')).toBeVisible()
   await page.getByRole('button', { name: 'Enter workspace' }).click()
-  await page.getByRole('button', { name: 'Today' }).click()
-  await page.screenshot({ path: 'screenshots/wo-0001-home.png' })
+  await page.getByRole('button', { name: 'Today', exact: true }).click()
+  await expect(page.getByText('Review preload boundaries', { exact: true }).first()).toBeVisible()
+  await page.waitForTimeout(320)
+  await page.screenshot({ path: 'screenshots/wo-0002-home.png' })
   await page.getByRole('button', { name: 'Learning paths' }).click()
   await expect(page.getByRole('heading', { name: 'Secure Electron', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Sources', exact: true }).click()
-  await expect(page.getByText('Electron Security Checklist')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Electron Security Checklist', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Knowledge base' }).click()
-  await expect(page.getByText('Renderer boundary notes')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Renderer boundary notes', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Certifications' }).click()
-  await expect(page.getByText('Desktop Security Lab')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Desktop Security Lab', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Assistant Local', exact: true }).click()
+  await expect(page.getByText(/1 active path averaging 35% complete/)).toBeVisible()
+  await page.setViewportSize({ width: 1040, height: 680 })
+  await page.getByRole('button', { name: 'Open navigation' }).click()
+  await page.getByRole('button', { name: 'Today', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Recommended next' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
+  await page.waitForTimeout(320)
+  await page.screenshot({ path: 'screenshots/wo-0002-compact.png' })
   await app.close()
+  expect(runtimeErrors).toEqual([])
+  expect(failedRequests).toEqual([])
+  expect(remoteRequests).toEqual([])
 })

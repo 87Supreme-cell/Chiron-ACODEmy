@@ -7,7 +7,7 @@ export interface Source { id: string; title: string; sourceType: 'website' | 'do
 export interface Note { id: string; title: string; kind: 'note' | 'summary'; body: string; tags: string[]; sourceId: string; createdAt: string }
 export interface Certification { id: string; title: string; issuer: string; status: 'planned' | 'in-progress' | 'earned'; skill: string; evidence: string; earnedDate: string; createdAt: string }
 export interface AssistantMessage { id: string; role: 'user' | 'assistant'; content: string; createdAt: string }
-export interface AppSettings { providerMode: 'mock'; showAssistant: boolean }
+export interface AppSettings { providerMode: 'local'; showAssistant: boolean }
 export interface AppData {
   version: number
   profile: Profile | null

@@ -1,15 +1,16 @@
 # Chiron-ACODEmy
 
-Chiron-ACODEmy is a private, local-first Electron learning workspace for tracking learning paths, registering source material, preserving notes and summaries, recording certification evidence, and reasoning with an embedded offline mock assistant.
+Chiron-ACODEmy is a private, local-first Electron learning workspace for tracking learning paths, registering source material, preserving notes and summaries, recording certification evidence, and turning those records into deterministic offline guidance.
 
-## WO-0001 MVP
+## Local MVP
 
 The current MVP includes:
 
 - local profile and workspace-entry shell
 - create, edit, view, and delete flows for learning paths, sources, knowledge records, and certifications
 - atomic JSON persistence under Electron's per-user application-data directory
-- provider-ready assistant boundary with deterministic local mock responses
+- local context-aware assistant for next work, study planning, skills, sources, gaps, and progress
+- Today recommendations derived from learning progress, source provenance, knowledge links, and skill evidence
 - dark-first Symbrook interface with bundled offline fonts
 - unsigned Apple silicon macOS `.dmg` packaging
 
@@ -35,7 +36,7 @@ npm run test:e2e
 npm audit --audit-level=moderate
 ```
 
-The Electron workflow test creates, edits, deletes, searches, uses the mock assistant, restarts the app, and confirms persistence.
+The Electron workflow test creates, edits, deletes, searches, exercises all six local assistant actions, verifies dashboard recommendations, restarts the app, and confirms record and conversation persistence.
 
 ## macOS Installer
 
@@ -57,4 +58,4 @@ Read AGENTS.md, docs/OPERATING_CHARTER.md, docs/DESIGN_DIRECTION.md, docs/SYMBRO
 
 ## Governance
 
-This repo is governed by work orders and change orders. Product implementation starts with `docs/work-orders/WO-0001.md`.
+This repo is governed by work orders and change orders. The implemented product foundation begins with `docs/work-orders/WO-0001.md`; the current usefulness pass is `docs/work-orders/WO-0002.md`.

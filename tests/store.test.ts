@@ -25,7 +25,7 @@ describe('local JSON store', () => {
       notes: [],
       certifications: [],
       assistantMessages: [],
-      settings: { providerMode: 'mock', showAssistant: true },
+      settings: { providerMode: 'local', showAssistant: true },
     }))
   })
 
@@ -52,7 +52,7 @@ describe('local JSON store', () => {
     })
     expect(normalized.learningPaths[0].injected).toBeUndefined()
     expect(normalized.sources).toEqual([])
-    expect(normalized.settings).toEqual({ providerMode: 'mock', showAssistant: false })
+    expect(normalized.settings).toEqual({ providerMode: 'local', showAssistant: false })
   })
 
   it('recovers from malformed JSON without trusting it', () => {

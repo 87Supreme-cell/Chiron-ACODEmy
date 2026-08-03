@@ -186,7 +186,7 @@ The palette is a warm near-black neutral stack with one urgent action voice and 
 
 ## Layout
 
-The desktop shell is a full-height three-part workspace: a fixed 216px navigation rail, a scrollable central canvas, and a 340px assistant rail beneath a 78px header. Main pages center within a 1180px maximum and use 32px padding. The home view favors activity over summaries with a 1.55:0.75 content/evidence split; record collections rely on ruled rows, while knowledge notes alone use a two-column card grid.
+The desktop shell is a full-height three-part workspace: a fixed 216px navigation rail, a scrollable central canvas, and a 340px assistant rail beneath a 78px header. Main pages center within a 1180px maximum and use 32px padding. The home view places a prioritized recommendation ledger between the featured next action and a 1.55:0.75 activity/evidence split; record collections rely on ruled rows, while knowledge notes alone use a two-column card grid.
 
 Spacing follows the bundled 4px rhythm, with 24–32px page gutters and compact 5–18px internal gaps. At 1220px the assistant narrows to 310px, the navigation rail to 200px, and page padding to 26px. At 1040px navigation becomes a 230px off-canvas drawer and the assistant rail is removed; the dedicated Assistant view remains the access path. At 760px the header contracts to 70px, primary button text hides where icons remain, multi-column content stacks, search spans the canvas, record metadata wraps, and forms become single-column. The 320px minimum width remains usable.
 
@@ -245,7 +245,7 @@ Persistent desktop navigation uses predictable icon-and-label rows. The active i
 
 ### Assistant Panel
 
-The assistant is a first-class workspace rail, not a pasted chat widget. A gold orbit, local/provider status, and a horizontal context strip establish what it can see. Assistant messages use neutral graphite; user messages use a restrained crimson tint and mirrored corner shape. Suggested prompts are quiet bordered actions. The composer states that responses are mocked and must be verified against source evidence; loading is communicated through a small gold-shifting typing indicator and an `aria-live` message region.
+The assistant is a first-class workspace rail, not a pasted chat widget. A gold orbit, local-reasoning status, and a horizontal context strip establish what it can see. Assistant messages use neutral graphite; user messages use a restrained crimson tint and mirrored corner shape. Six suggested prompts expose the supported student decisions without implying open-ended model intelligence. The composer states that guidance is deterministic and must be verified against source evidence; loading is communicated through a small gold-shifting typing indicator and an `aria-live` message region.
 
 ### Dialogs, Toasts, and Empty States
 
@@ -262,7 +262,7 @@ Hover and focus changes run at 140ms; page, drawer, toast, and dialog entrances 
 - **Do** start each workspace with the next useful learning action and keep its evidence nearby.
 - **Do** use ruled rows for collections and reserve cards for repeatable knowledge records or contained tools.
 - **Do** preserve visible keyboard focus, labelled controls, dialog semantics, progress semantics, and readable contrast.
-- **Do** keep assistant context, local/mock status, and verification guidance visible.
+- **Do** keep assistant context, deterministic local status, and verification guidance visible.
 - **Do** keep the local bundled type hierarchy: Saira for reading, Orbitron for terse labels, Turret Road for evidence numbers.
 
 ### Don't:
@@ -271,4 +271,4 @@ Hover and focus changes run at 140ms; page, drawer, toast, and dialog entrances 
 - **Don't** flood a region with crimson or use gold/copper as ambient decoration.
 - **Don't** use purple AI gradients, decorative blobs, orbs, oversized marketing heroes, or school-portal styling.
 - **Don't** nest cards, animate with bounce, or shrink controls on press.
-- **Don't** make the assistant appear authoritative without showing its context, offline/mock boundary, and evidence caveat.
+- **Don't** make the assistant appear authoritative without showing its context, offline/local boundary, and evidence caveat.

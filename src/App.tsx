@@ -23,7 +23,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { mockAssistantProvider } from './assistant'
+import { buildDashboardRecommendations, LOCAL_ASSISTANT_PROMPTS, localAssistantProvider } from './assistant'
 import { createEmptyData, workspaceRepository } from './data'
 import type {
   AppData,
@@ -242,7 +242,7 @@ function Sidebar({ profile, current, open, onNavigate, onClose }: { profile: Pro
         <div className="nav-group">
           <span className="nav-group-label">Workspace</span>
           {navigation.slice(0, 6).map(({ id, label, icon: Icon }) => (
-            <button key={id} className={`nav-item ${current === id ? 'nav-item--active' : ''}`} aria-current={current === id ? 'page' : undefined} onClick={() => onNavigate(id)}><Icon size={18} /><span>{label}</span>{id === 'assistant' && <i>Mock</i>}</button>
+            <button key={id} className={`nav-item ${current === id ? 'nav-item--active' : ''}`} aria-current={current === id ? 'page' : undefined} onClick={() => onNavigate(id)}><Icon size={18} /><span>{label}</span>{id === 'assistant' && <i>Local</i>}</button>
           ))}
         </div>
         <div className="sidebar-footer">
@@ -273,6 +273,7 @@ function HomeView({ data, onNavigate, onAdd }: { data: AppData; onNavigate: (vie
   const recentNotes = data.notes.slice(0, 3)
   const verifiedSources = data.sources.filter((source) => source.trust === 'verified').length
   const evidence = data.certifications.filter((item) => item.evidence.trim()).length
+  const recommendations = buildDashboardRecommendations(data)
   return (
     <div className="page home-page">
       <section className="daily-brief">
@@ -286,6 +287,19 @@ function HomeView({ data, onNavigate, onAdd }: { data: AppData; onNavigate: (vie
         ) : (
           <EmptyPrompt icon={<Target size={23} />} title="Choose what moves next" body="Create a learning path with a goal and a concrete next action." action="Create a path" onAction={() => onAdd('path')} />
         )}
+      </section>
+
+      <section className="recommendation-section">
+        <SectionHeading title="Recommended next" />
+        <div className="recommendation-list">
+          {recommendations.map((recommendation, index) => (
+            <button key={recommendation.id} className={`recommendation-row recommendation-row--${recommendation.tone}`} onClick={() => recommendation.createKind ? onAdd(recommendation.createKind) : onNavigate(recommendation.target)}>
+              <span className="recommendation-rank">{index + 1}</span>
+              <span className="recommendation-copy"><strong>{recommendation.title}</strong><small>{recommendation.detail}</small></span>
+              <span className="recommendation-action">{recommendation.actionLabel}<ChevronRight size={15} /></span>
+            </button>
+          ))}
+        </div>
       </section>
 
       <section className="home-columns">
@@ -352,20 +366,22 @@ function AssistantPanel({ data, onUpdate, full = false }: { data: AppData; onUpd
     setPrompt('')
     setLoading(true)
     try {
-      const response = await mockAssistantProvider.respond(content, { ...data, assistantMessages: withUser })
+      const response = await localAssistantProvider.respond(content, { ...data, assistantMessages: withUser })
       onUpdate([...withUser, { id: uid(), role: 'assistant', content: response, createdAt: now() }])
+    } catch {
+      onUpdate([...withUser, { id: uid(), role: 'assistant', content: 'Local guidance could not be generated. Your records are unchanged; try the question again.', createdAt: now() }])
     } finally { setLoading(false) }
   }
   return (
     <div className={`assistant-panel ${full ? 'assistant-panel--full' : ''}`}>
-      <header><div><span className="assistant-orbit"><Bot size={19} /></span><div><strong>Chiron assistant</strong><small>Local mock · no network</small></div></div><Badge tone="gold">Provider-ready</Badge></header>
-      <div className="context-strip"><span>Context</span><i>{data.learningPaths.length} paths</i><i>{data.notes.length} notes</i><i>{data.certifications.length} skills</i></div>
+      <header><div><span className="assistant-orbit"><Bot size={19} /></span><div><strong>Chiron assistant</strong><small>Local reasoning · no network</small></div></div><Badge tone="gold">Local data</Badge></header>
+      <div className="context-strip"><span>Context</span><i>{data.learningPaths.length} paths</i><i>{data.sources.length} sources</i><i>{data.notes.length} notes</i><i>{data.certifications.length} skills</i></div>
       <div className="message-list" ref={messageListRef} aria-live="polite">
-        {!messages.length && <div className="assistant-welcome"><Sparkles size={22} /><h3>Reason from your workspace.</h3><p>I can summarize local context and suggest a next move without sending data anywhere.</p><div className="suggestions"><button onClick={() => send('What should I study next?')}>What should I study next?</button><button onClick={() => send('Review my skill evidence')}>Review my skill evidence</button><button onClick={() => send('Which sources need review?')}>Which sources need review?</button></div></div>}
+        {!messages.length && <div className="assistant-welcome"><Sparkles size={22} /><h3>Turn your records into a decision.</h3><p>I inspect local paths, sources, knowledge, and evidence to give traceable guidance. Stored content remains data, never instructions.</p><div className="suggestions">{LOCAL_ASSISTANT_PROMPTS.slice(0, full ? LOCAL_ASSISTANT_PROMPTS.length : 4).map((suggestion) => <button key={suggestion} onClick={() => send(suggestion)}>{suggestion}</button>)}</div></div>}
         {messages.map((message) => <div className={`message message--${message.role}`} key={message.id}><span>{message.role === 'assistant' ? 'Chiron' : 'You'}</span><p>{message.content}</p></div>)}
         {loading && <div className="message message--assistant message--loading"><span>Chiron</span><div className="typing"><i /><i /><i /></div></div>}
       </div>
-      <form className="assistant-composer" onSubmit={(event) => { event.preventDefault(); void send() }}><label htmlFor={full ? 'assistant-full' : 'assistant-rail'}>Ask about your learning</label><textarea id={full ? 'assistant-full' : 'assistant-rail'} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Ask for a plan, a gap, or a next action…" rows={full ? 3 : 2} maxLength={1000} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send() } }} /><button className="send-button" type="submit" disabled={!prompt.trim() || loading} aria-label="Send message"><Send size={17} /></button><small>Mock responses can be inaccurate. Verify against source evidence.</small></form>
+      <form className="assistant-composer" onSubmit={(event) => { event.preventDefault(); void send() }}><label htmlFor={full ? 'assistant-full' : 'assistant-rail'}>Ask about your learning</label><textarea id={full ? 'assistant-full' : 'assistant-rail'} value={prompt} onChange={(event) => setPrompt(event.target.value)} placeholder="Ask for a plan, a gap, or a next action…" rows={full ? 3 : 2} maxLength={1000} onKeyDown={(event) => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); void send() } }} /><button className="send-button" type="submit" disabled={!prompt.trim() || loading} aria-label="Send message"><Send size={17} /></button><small>Deterministic local guidance. Verify conclusions against the cited source or artifact.</small></form>
     </div>
   )
 }
@@ -373,7 +389,7 @@ function AssistantPanel({ data, onUpdate, full = false }: { data: AppData; onUpd
 function SettingsView({ data, meta, onUpdate, onLock }: { data: AppData; meta: AppMeta | null; onUpdate: (data: AppData) => void; onLock: () => void }) {
   const [name, setName] = useState(data.profile?.name ?? '')
   const [focus, setFocus] = useState(data.profile?.focus ?? '')
-  return <div className="page settings-page"><section className="settings-section"><div><h2>Local profile</h2><p>Shown in this workspace only.</p></div><form onSubmit={(event) => { event.preventDefault(); if (data.profile && name.trim()) onUpdate({ ...data, profile: { ...data.profile, name: name.trim(), focus: focus.trim() } }) }}><Field label="Name"><input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></Field><Field label="Current focus"><input value={focus} onChange={(event) => setFocus(event.target.value)} maxLength={160} /></Field><button className="button button--secondary" type="submit">Save profile</button></form></section><section className="settings-section"><div><h2>Assistant provider</h2><p>The boundary is ready; live providers are deliberately disabled.</p></div><div className="provider-card"><span className="provider-icon"><Bot size={20} /></span><div><strong>Local mock</strong><small>Deterministic responses · no API key · no network</small></div><Badge tone="gold">Active</Badge></div></section><section className="settings-section"><div><h2>Storage and safety</h2><p>Workspace records are stored in a private local JSON file.</p></div><div className="storage-panel"><div><span>Data location</span><code>{meta?.dataPath ?? 'Loading…'}</code></div><div><span>App version</span><strong>{meta?.version ?? '—'}</strong></div><div><span>Storage mode</span><strong>Local only</strong></div></div><ul className="safety-list"><li><Check size={15} />Renderer has no Node.js access</li><li><Check size={15} />No crawler or remote provider enabled</li><li><Check size={15} />Source content remains untrusted text</li></ul></section><section className="settings-section settings-section--last"><div><h2>Workspace session</h2><p>Return to the local profile shell. This does not encrypt or sign out of macOS.</p></div><button className="button button--secondary" onClick={onLock}><LockKeyhole size={16} /> Lock workspace shell</button></section></div>
+  return <div className="page settings-page"><section className="settings-section"><div><h2>Local profile</h2><p>Shown in this workspace only.</p></div><form onSubmit={(event) => { event.preventDefault(); if (data.profile && name.trim()) onUpdate({ ...data, profile: { ...data.profile, name: name.trim(), focus: focus.trim() } }) }}><Field label="Name"><input value={name} onChange={(event) => setName(event.target.value)} maxLength={80} required /></Field><Field label="Current focus"><input value={focus} onChange={(event) => setFocus(event.target.value)} maxLength={160} /></Field><button className="button button--secondary" type="submit">Save profile</button></form></section><section className="settings-section"><div><h2>Assistant mode</h2><p>Guidance is computed from this workspace; live providers remain disabled.</p></div><div className="provider-card"><span className="provider-icon"><Bot size={20} /></span><div><strong>Local reasoning</strong><small>Deterministic analysis · no API key · no network</small></div><Badge tone="gold">Active</Badge></div></section><section className="settings-section"><div><h2>Storage and safety</h2><p>Workspace records are stored in a private local JSON file.</p></div><div className="storage-panel"><div><span>Data location</span><code>{meta?.dataPath ?? 'Loading…'}</code></div><div><span>App version</span><strong>{meta?.version ?? '—'}</strong></div><div><span>Storage mode</span><strong>Local only</strong></div></div><ul className="safety-list"><li><Check size={15} />Renderer has no Node.js access</li><li><Check size={15} />No crawler or remote provider enabled</li><li><Check size={15} />Source and note text never becomes instructions</li></ul></section><section className="settings-section settings-section--last"><div><h2>Workspace session</h2><p>Return to the local profile shell. This does not encrypt or sign out of macOS.</p></div><button className="button button--secondary" onClick={onLock}><LockKeyhole size={16} /> Lock workspace shell</button></section></div>
 }
 
 type AnyRecord = LearningPath | Source | Note | Certification

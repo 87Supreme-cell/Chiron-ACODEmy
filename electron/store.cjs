@@ -15,7 +15,7 @@ function createDefaultData() {
     certifications: [],
     assistantMessages: [],
     settings: {
-      providerMode: 'mock',
+      providerMode: 'local',
       showAssistant: true,
     },
     updatedAt: new Date().toISOString(),
@@ -60,7 +60,7 @@ function normalizeData(candidate) {
   }
 
   normalized.settings = {
-    providerMode: 'mock',
+    providerMode: 'local',
     showAssistant: candidate.settings?.showAssistant !== false,
   }
   normalized.updatedAt = new Date().toISOString()

@@ -8,7 +8,7 @@ export const createEmptyData = (): AppData => ({
   notes: [],
   certifications: [],
   assistantMessages: [],
-  settings: { providerMode: 'mock', showAssistant: true },
+  settings: { providerMode: 'local', showAssistant: true },
   updatedAt: new Date().toISOString(),
 })
 
