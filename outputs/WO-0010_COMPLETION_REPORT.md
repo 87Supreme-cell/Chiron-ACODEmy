@@ -2,19 +2,19 @@
 
 **Work Order:** `WO-0010 - Publish Internal Release 3 from Latest Main`
 
-**Status:** Pre-publication verification complete; clean-source artifact, `/Applications` verification, Git operations, tag, and GitHub prerelease are pending operator approval
+**Status:** Final local artifact and `/Applications` verification complete; evidence commit, tag, publication, and published-asset read-back in progress
 
 **Prepared:** 2026-08-03
 
-## 1. Outcome at the Publication Gate
+## 1. Outcome
 
-The current `main` branch is exactly `40d98bb4150892d66f6cbb0c76b37645795b5308`, matches `origin/main`, and satisfies the requirement to include that WO-0009 commit or newer.
+The release source is commit `ee5a32e730dbf5f15b16b385560c066d4fa0d3f7`, which is newer than and contains required WO-0009 commit `40d98bb4150892d66f6cbb0c76b37645795b5308`. It was pushed to private `origin/main` before final packaging.
 
 WO-0010 now generates packaged release provenance from Git, embeds it as a bounded JSON resource, validates it in the Electron main process, and shows the release tag, full source commit, compact build identity, architecture, and assistant mode in **Settings → Storage and release support**. Privacy-safe diagnostics include the tag and commit without including local paths, workspace content, or provider configuration.
 
-Final packaging fails closed when tracked source is modified. A deliberately marked rehearsal DMG was built only to exercise packaging, signature, mounted-image, and packaged-runtime behavior before the Git gate. It is **not** the Internal Release 3 artifact and must not be distributed.
+Final packaging fails closed when tracked source is modified. The final DMG was built once from the clean release-source commit and embeds that exact full SHA with `workingTreeDirty: false`.
 
-No commit, push, tag, GitHub release, or `/Applications` replacement has occurred. Existing `v0.1.0-internal.1` and `v0.1.0-internal.2` releases are unchanged.
+The exact final DMG app was copied into `/Applications`, verified, and launched through the installed executable with isolated local data. The installed test completed WO-0009 review/replace/merge/persistence and confirmed the `.3` tag and source commit in Settings. The prior installed app is recoverably preserved at `/private/tmp/Chiron-ACODEmy.pre-wo10-20260803.app`. Existing `v0.1.0-internal.1` and `v0.1.0-internal.2` releases remain unchanged.
 
 ## 2. Files and Systems Changed
 
@@ -53,11 +53,23 @@ git diff --check
 gh repo view 87Supreme-cell/Chiron-ACODEmy
 gh release view v0.1.0-internal.3
 git ls-remote --tags origin v0.1.0-internal.3
+git commit -m "Prepare internal release 3"
+git push origin main
+npm run package:dmg
+npm run release:manifest
+npm run release:verify
+shasum -a 256 -c SHA256SUMS.txt
+codesign -d --verbose=4 --entitlements :- <final staged app>
+CHIRON_EXECUTABLE=<final staged executable> npx playwright test
+ditto <exact mounted final app> /Applications/Chiron-ACODEmy.app
+xattr -dr com.apple.quarantine /Applications/Chiron-ACODEmy.app
+codesign --verify --deep --strict --verbose=4 /Applications/Chiron-ACODEmy.app
+CHIRON_EXECUTABLE=/Applications/Chiron-ACODEmy.app/Contents/MacOS/Chiron-ACODEmy npx playwright test tests/e2e/workspace-intake.spec.ts
 ```
 
 ## 4. Verification Results
 
-- Required WO-0009 baseline: **passed**; `main` is `40d98bb4150892d66f6cbb0c76b37645795b5308` and the ancestor check succeeds.
+- Required WO-0009 baseline: **passed**; release source `ee5a32e730dbf5f15b16b385560c066d4fa0d3f7` contains `40d98bb4150892d66f6cbb0c76b37645795b5308`.
 - Unit/domain/security tests: **60/60 passed** across 12 files.
 - TypeScript and Vite production build: **passed**.
 - Source Electron E2E: **4/4 passed** in the final controlled run.
@@ -74,14 +86,24 @@ git ls-remote --tags origin v0.1.0-internal.3
 - Final `git diff --check`: **passed** at this gate.
 - Private repository identity: **passed** for `87Supreme-cell/Chiron-ACODEmy`.
 - `.3` namespace: **available**; no remote tag and no GitHub release currently exists.
+- Clean release-source commit/push: **passed**; private `origin/main` accepted `ee5a32e730dbf5f15b16b385560c066d4fa0d3f7` before packaging.
+- Final artifact identity: **passed** — release tag `v0.1.0-internal.3`, commit `ee5a32e730dbf5f15b16b385560c066d4fa0d3f7`, `workingTreeDirty: false`.
+- Final manifest/checksum agreement: **passed**.
+- Final staged packaged-app E2E: **4/4 passed**.
+- Final staged signature and entitlements: **passed** — ad-hoc/runtime flags, sealed resources, bound bundle metadata, no Team ID, and all three required Electron entitlements.
+- Final DMG `hdiutil verify`: **passed**.
+- Exact `/Applications` copy: **passed**; installed ASAR is byte-identical to the mounted source, quarantine is absent after the documented exact-path command, and strict/deep signature verification passes.
+- Installed WO-0009 and identity E2E: **1/1 passed**; the app opened from `/Applications`, displayed `.3` plus the full release-source commit, and completed intake review/replace/merge/persistence and grounded guidance with isolated data.
 
-The rehearsal artifact is `123557296 bytes`, SHA-256 `02c18c9c9a7efda026e101d165d9e999563f665f2c11d048468d4ee067c96cdc`. Its embedded metadata explicitly records `workingTreeDirty: true`. `npm run release:verify` correctly rejects it with `packaged release identity marks the source worktree as modified`. These bytes and checksum are not release evidence and must not be uploaded or placed in the final manifest.
+The final frozen artifact is `release/Chiron-ACODEmy-0.1.0-arm64.dmg`, `123557295 bytes`, SHA-256 `d9248ce80134f4f5e8b87052c7441393a17760955fb8234d4988e98d5295226c`.
+
+The earlier rehearsal artifact was `123557296 bytes`, SHA-256 `02c18c9c9a7efda026e101d165d9e999563f665f2c11d048468d4ee067c96cdc`, and explicitly recorded `workingTreeDirty: true`. It was overwritten by the clean final build and was never uploaded.
 
 ## 5. Security Findings
 
 Blocking findings:
 
-- None in the source changes or rehearsal package.
+- None in the source changes, final package, or installed flow.
 
 Verified controls:
 
@@ -106,20 +128,15 @@ Advisories:
 - Packaged Playwright launches initially failed with `EPERM` under workspace process controls. The same signed executable passed all 4 tests with the required host process-control permission, isolating the failure to the sandbox boundary.
 - Electron Builder initially lacked network access for its required Electron package. The approved packaging command succeeded with narrowly escalated network access.
 
-## 7. Pending Final Release Gates
+## 7. Remaining Publication Gates
 
-The following are intentionally incomplete until the operator authorizes commit/push/tag/publication:
+The operator authorized commit, push, tag, and publication. Local release and installation gates are complete. Remaining steps are:
 
-1. Commit and push the WO-0010 release-source changes, producing the exact clean source commit to embed.
-2. Build the final DMG once from that clean commit without `CHIRON_ALLOW_DIRTY_RELEASE`.
-3. Generate `outputs/WO-0010_RELEASE_MANIFEST.md`, `release/SHA256SUMS.txt`, and the final tester-guide checksum; run `npm run release:verify`.
-4. Verify the final staged and mounted app, checksum, package inventory, signature, entitlements, and exact embedded tag/commit.
-5. Replace only `/Applications/Chiron-ACODEmy.app` from the exact final mounted DMG, confirm quarantine state, strict signature, launch, WO-0009 intake visibility, and release identity once with isolated data.
-6. Update this report with final artifact size/SHA and install evidence; commit/push the evidence while leaving the release tag pointed at the embedded source commit.
-7. Create annotated tag `v0.1.0-internal.3`, publish the private prerelease with only the DMG and `SHA256SUMS.txt`, and read back tag/release/assets. Existing `.1` and `.2` remain unchanged.
+1. Commit and push the final manifest, checksum-bearing guide, and completion evidence while leaving the release tag pointed at the embedded source commit.
+2. Create and push annotated tag `v0.1.0-internal.3` at `ee5a32e730dbf5f15b16b385560c066d4fa0d3f7`.
+3. Publish the private prerelease with only the final DMG and `SHA256SUMS.txt`.
+4. Download/read back the published assets and verify tag target, release metadata, asset allowlist, checksums, DMG integrity, and signature.
 
 ## 8. GitHub Readiness
 
-The scoped source is ready for the explicit publication gate. The repository is private, the `.3` tag/release namespace is unused, release notes are drafted, source/package rehearsal gates pass, and final verification is designed to reject the current dirty rehearsal bytes.
-
-Operator permission is required before any commit, push, tag, or GitHub prerelease publication.
+The repository is private, the `.3` namespace was unused immediately before release, final local artifact/install gates pass, and the operator authorized publication. GitHub publication/read-back evidence will be appended below before the work order is closed.

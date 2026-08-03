@@ -15,7 +15,9 @@ Internal Release 3 brings WO-0009 real workspace intake to the installable Apple
 - Artifact: `Chiron-ACODEmy-0.1.0-arm64.dmg`
 - Target: Apple silicon (`arm64`), macOS 12 or newer
 - Release tag: `v0.1.0-internal.3`
-- Source commit and SHA-256: see `WO-0010_RELEASE_MANIFEST.md` and `SHA256SUMS.txt` attached to the final prerelease
+- Source commit: `ee5a32e730dbf5f15b16b385560c066d4fa0d3f7`
+- Size: `123557295 bytes`
+- SHA-256: `d9248ce80134f4f5e8b87052c7441393a17760955fb8234d4988e98d5295226c`
 
 Verify the checksum before installation, copy the app to `/Applications`, remove quarantine only from that exact installed bundle when required, confirm the attribute is absent, and launch. Full instructions are in `docs/INTERNAL_RELEASE_GUIDE.md`.
 

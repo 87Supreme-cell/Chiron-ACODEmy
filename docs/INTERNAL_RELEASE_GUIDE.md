@@ -10,7 +10,7 @@ This guide is for the direct internal Apple-silicon build of Chiron-ACODEmy. It 
 - Visible build ID: `v0.1.0-internal.3 · <12-character commit> · arm64`
 - Target: Apple-silicon Mac (`arm64`), macOS 12 or newer
 - Repository artifact: `release/Chiron-ACODEmy-0.1.0-arm64.dmg`
-- Expected SHA-256: `PENDING_FINAL_WO_0010_BUILD`
+- Expected SHA-256: `d9248ce80134f4f5e8b87052c7441393a17760955fb8234d4988e98d5295226c`
 - Authoritative manifest: `outputs/WO-0010_RELEASE_MANIFEST.md`
 - Signing: ad-hoc bundle signature, hardened runtime enabled, no Apple Team ID
 - Notarization: none
