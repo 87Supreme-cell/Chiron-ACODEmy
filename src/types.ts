@@ -64,7 +64,7 @@ export interface AppData {
   settings: AppSettings
   updatedAt: string
 }
-export interface AppMeta { version: string; buildId: string; architecture: string; dataPath: string; platform: string }
+export interface AppMeta { version: string; buildId: string; releaseTag: string; sourceCommit: string; workingTreeDirty: boolean; architecture: string; dataPath: string; platform: string }
 
 export interface DiagnosticSummaryResult {
   ok: boolean

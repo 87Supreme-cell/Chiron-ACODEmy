@@ -18,6 +18,10 @@ test('real workspace intake replaces demo data, reviews records, persists, merge
   await page.getByRole('button', { name: 'Load demo workspace' }).click()
   await page.getByRole('button', { name: 'Enter workspace' }).click()
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
+  if (packagedExecutable) {
+    await expect(page.getByText(process.env.CHIRON_EXPECTED_RELEASE_TAG || 'v0.1.0-internal.3', { exact: true })).toBeVisible()
+    if (process.env.CHIRON_EXPECTED_COMMIT) await expect(page.getByText(process.env.CHIRON_EXPECTED_COMMIT, { exact: true })).toBeVisible()
+  }
   await page.getByRole('button', { name: 'Add real workspace data' }).click()
   await expect(page.getByRole('heading', { name: 'Build your real workspace' })).toBeVisible()
   let intake = page.locator('.intake-surface')
@@ -49,10 +53,10 @@ test('real workspace intake replaces demo data, reviews records, persists, merge
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.getByRole('button', { name: 'Approve and replace workspace' }).click()
 
-  await expect(page.getByText('Demo Mode')).toHaveCount(0)
-  await expect(page.getByText('Draft the pod security context').first()).toBeVisible()
   const stored = () => JSON.parse(fs.readFileSync(workspacePath, 'utf8'))
   await expect.poll(() => stored().workspaceMode).toBe('personal')
+  await expect(page.getByText('Demo Mode', { exact: true })).toHaveCount(0)
+  await expect(page.getByText('Draft the pod security context').first()).toBeVisible()
   expect(stored().profile.name).toBe('Avery Chen')
   expect(stored().learningPaths.map((item: { title: string }) => item.title)).not.toContain('Build a trustworthy study copilot')
   expect(JSON.stringify(stored())).not.toContain('do-not-save')

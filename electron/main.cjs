@@ -7,6 +7,7 @@ const { createExternalService } = require('./external.cjs')
 const { createIntakeFileService } = require('./intake.cjs')
 const { createJsonStore } = require('./store.cjs')
 const { buildDiagnosticSummary } = require('./diagnostics.cjs')
+const { buildId, readReleaseIdentity } = require('./release-identity.cjs')
 
 const isE2E = process.env.CHIRON_E2E === '1'
 const hasIsolatedE2EData = isE2E && Boolean(process.env.CHIRON_USER_DATA_DIR)
@@ -36,6 +37,13 @@ function trustedHandler(handler) {
 }
 
 function registerIpc() {
+  const releaseIdentity = readReleaseIdentity({
+    isPackaged: app.isPackaged,
+    resourcesPath: process.resourcesPath,
+    version: app.getVersion(),
+    architecture: process.arch,
+  })
+  const visibleBuildId = buildId({ ...releaseIdentity, architecture: process.arch })
   ipcMain.handle('workspace:load', trustedHandler(() => store.load()))
   ipcMain.handle('workspace:save', trustedHandler((data) => store.save(data)))
   ipcMain.handle('workspace:reset', trustedHandler(async () => {
@@ -45,7 +53,10 @@ function registerIpc() {
   }))
   ipcMain.handle('app:meta', trustedHandler(() => ({
     version: app.getVersion(),
-    buildId: `${app.getVersion()}-internal-${process.arch}`,
+    buildId: visibleBuildId,
+    releaseTag: releaseIdentity.releaseTag,
+    sourceCommit: releaseIdentity.commit,
+    workingTreeDirty: releaseIdentity.workingTreeDirty,
     architecture: process.arch,
     dataPath: path.join(app.getPath('userData'), 'workspace.json'),
     platform: process.platform,
@@ -55,7 +66,9 @@ function registerIpc() {
       const version = app.getVersion()
       const summary = buildDiagnosticSummary({
         appVersion: version,
-        buildId: `${version}-internal-${process.arch}`,
+        buildId: visibleBuildId,
+        releaseTag: releaseIdentity.releaseTag,
+        sourceCommit: releaseIdentity.commit,
         architecture: process.arch,
         platform: process.platform,
         data: store.load(),

@@ -5,11 +5,13 @@ This guide is for the direct internal Apple-silicon build of Chiron-ACODEmy. It 
 ## Release identity
 
 - Version: `0.1.0`
-- Visible build ID: `0.1.0-internal-arm64`
+- Release tag: `v0.1.0-internal.3`
+- Source commit: shown in **Settings → Storage and release support** and the WO-0010 release manifest
+- Visible build ID: `v0.1.0-internal.3 · <12-character commit> · arm64`
 - Target: Apple-silicon Mac (`arm64`), macOS 12 or newer
 - Repository artifact: `release/Chiron-ACODEmy-0.1.0-arm64.dmg`
-- Expected SHA-256: `85aee3e6a151870d598db6b258b9bd0e008607e46ea2c62f70d8304bbe08f266`
-- Authoritative manifest: `outputs/WO-0008_RELEASE_MANIFEST.md`
+- Expected SHA-256: `PENDING_FINAL_WO_0010_BUILD`
+- Authoritative manifest: `outputs/WO-0010_RELEASE_MANIFEST.md`
 - Signing: ad-hoc bundle signature, hardened runtime enabled, no Apple Team ID
 - Notarization: none
 
@@ -68,7 +70,7 @@ Apple documents this per-app exception in [Safely open apps on your Mac](https:/
 3. On Today, review the mission, recommendation ledger, recent external sessions, captured knowledge, and skill evidence.
 4. Open Assistant and ask **What should I work on next?** or **Summarize my current progress**.
 5. Open External Work, review the return queue, and open a captured session. External destinations are handed to the default browser; no third-party login is embedded in Chiron.
-6. Open Settings and confirm the release build reads `0.1.0-internal-arm64`.
+6. Open Settings and confirm the release tag reads `v0.1.0-internal.3`, the full source commit matches the WO-0010 manifest, and the build identity combines both with `arm64`.
 7. Choose **Copy diagnostic summary** and paste it into a temporary plain-text document. Confirm it contains metadata and counts only, then delete the temporary document.
 
 Demo records are synthetic and device-local. Loading the demo forces local-only assistant mode and does not use a stored provider key.
@@ -99,6 +101,8 @@ Removing Chiron-ACODEmy from Applications does not by itself promise removal of 
 ## Provider credentials: skip or configure
 
 Provider credentials are optional. For ordinary internal QA, leave **Local only** enabled and do not enter a key. Every approved learning, capture, dashboard, demo, and deterministic assistant workflow remains available offline.
+
+On macOS, choosing **Save key securely** may trigger an expected Keychain access prompt because Electron's secure provider storage uses the operating system credential service. Denying or cancelling that prompt should leave the key unsaved; keep **Local only** enabled and continue using all local workspace, dashboard, intake, capture, and deterministic assistant features. A Keychain prompt during an isolated E2E run is unexpected and release-blocking.
 
 If a separately authorized provider test is required later:
 

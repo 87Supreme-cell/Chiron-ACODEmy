@@ -32,6 +32,8 @@ describe('diagnostic summary boundary', () => {
     const summary = buildDiagnosticSummary({
       appVersion: '0.1.0',
       buildId: '0.1.0-internal-arm64',
+      releaseTag: 'v0.1.0-internal.3',
+      sourceCommit: '40d98bb4150892d66f6cbb0c76b37645795b5308',
       architecture: 'arm64',
       platform: 'darwin',
       data,
@@ -40,6 +42,8 @@ describe('diagnostic summary boundary', () => {
 
     expect(summary).toContain('Release: 0.1.0')
     expect(summary).toContain('Build: 0.1.0-internal-arm64')
+    expect(summary).toContain('Release tag: v0.1.0-internal.3')
+    expect(summary).toContain('Source commit: 40d98bb4150892d66f6cbb0c76b37645795b5308')
     expect(summary).toContain('Workspace mode: demo')
     expect(summary).toContain('Assistant mode: live opt-in')
     expect(summary).toContain('Provider key stored: yes')

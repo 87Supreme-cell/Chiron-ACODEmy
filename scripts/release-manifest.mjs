@@ -7,11 +7,12 @@ import { fileURLToPath } from 'node:url'
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const packageJson = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'))
 const version = packageJson.version
-const architecture = 'arm64'
+const architecture = packageJson.chironRelease?.architecture
+const releaseTag = packageJson.chironRelease?.tag
 const artifactName = `Chiron-ACODEmy-${version}-${architecture}.dmg`
 const artifactPath = path.join(root, 'release', artifactName)
 const appPath = path.join(root, 'release', `mac-${architecture}`, 'Chiron-ACODEmy.app')
-const manifestPath = path.join(root, 'outputs', 'WO-0008_RELEASE_MANIFEST.md')
+const manifestPath = path.join(root, 'outputs', 'WO-0010_RELEASE_MANIFEST.md')
 const checksumPath = path.join(root, 'release', 'SHA256SUMS.txt')
 const guidePath = path.join(root, 'docs', 'INTERNAL_RELEASE_GUIDE.md')
 
@@ -65,6 +66,8 @@ function signatureFacts() {
 }
 
 function facts() {
+  if (!/^v\d+\.\d+\.\d+-internal\.\d+$/.test(releaseTag || '')) fail('release tag is missing or malformed')
+  if (architecture !== 'arm64') fail('release architecture must be arm64')
   if (packageJson.build?.mac?.artifactName !== 'Chiron-ACODEmy-${version}-${arch}.${ext}') fail('package artifact naming does not match the release contract')
   if (packageJson.build?.mac?.identity !== '-') fail('internal macOS builds must request an ad-hoc signature')
   if (packageJson.build?.mac?.hardenedRuntime !== true) fail('internal macOS builds must keep hardened runtime enabled')
@@ -75,6 +78,12 @@ function facts() {
   if (packageJson.build?.dmg?.sign !== false) fail('internal DMG signing must remain disabled without a Developer ID certificate')
   if (!fs.existsSync(artifactPath)) fail(`missing ${path.relative(root, artifactPath)}`)
   if (!fs.existsSync(appPath)) fail(`missing ${path.relative(root, appPath)}`)
+  const packagedIdentityPath = path.join(appPath, 'Contents', 'Resources', 'build-info.json')
+  if (!fs.existsSync(packagedIdentityPath)) fail('packaged app is missing build-info.json')
+  const packagedIdentity = JSON.parse(fs.readFileSync(packagedIdentityPath, 'utf8'))
+  if (packagedIdentity.releaseTag !== releaseTag || packagedIdentity.version !== version || packagedIdentity.architecture !== architecture) fail('packaged release identity does not match package.json')
+  if (!/^[0-9a-f]{40}$/.test(packagedIdentity.commit || '')) fail('packaged release identity does not contain a full Git commit')
+  if (packagedIdentity.workingTreeDirty !== false) fail('packaged release identity marks the source worktree as modified')
   const bundleVersion = plistValue('CFBundleShortVersionString')
   const bundleBuild = plistValue('CFBundleVersion')
   const bundleId = plistValue('CFBundleIdentifier')
@@ -86,7 +95,9 @@ function facts() {
   const signature = signatureFacts()
   return {
     version,
-    buildId: `${version}-internal-${architecture}`,
+    releaseTag,
+    sourceCommit: packagedIdentity.commit,
+    buildId: `${releaseTag} · ${packagedIdentity.commit.slice(0, 12)} · ${architecture}`,
     architecture,
     artifactName,
     bytes: fs.statSync(artifactPath).size,
@@ -100,11 +111,13 @@ function facts() {
 }
 
 function render(value) {
-  return `# WO-0008 Internal Release Manifest
+  return `# WO-0010 Internal Release Manifest
 
-This manifest identifies the corrected ad-hoc-signed internal test artifact. If the DMG is rebuilt, regenerate this file before handoff.
+This manifest identifies the WO-0009-capable, ad-hoc-signed Internal Release 3 artifact. If the DMG is rebuilt, regenerate this file before handoff.
 
 - Release version: \`${value.version}\`
+- Release tag: \`${value.releaseTag}\`
+- Source commit: \`${value.sourceCommit}\`
 - Visible build ID: \`${value.buildId}\`
 - Target: \`macOS Apple silicon (${value.architecture})\`
 - Artifact: \`release/${value.artifactName}\`
@@ -141,7 +154,7 @@ if (mode === 'generate') {
 } else if (mode === 'verify') {
   if (!fs.existsSync(manifestPath)) fail(`missing ${path.relative(root, manifestPath)}`)
   const manifest = fs.readFileSync(manifestPath, 'utf8')
-  for (const expected of [value.version, value.buildId, value.architecture, value.artifactName, String(value.bytes), value.sha, `${value.bundleVersion} / ${value.bundleBuild}`, value.bundleId, value.minimumMacOS, value.signing, value.hardenedRuntime, value.entitlements, value.notarization]) {
+  for (const expected of [value.version, value.releaseTag, value.sourceCommit, value.buildId, value.architecture, value.artifactName, String(value.bytes), value.sha, `${value.bundleVersion} / ${value.bundleBuild}`, value.bundleId, value.minimumMacOS, value.signing, value.hardenedRuntime, value.entitlements, value.notarization]) {
     if (!manifest.includes(expected)) fail(`manifest does not match ${expected}`)
   }
   if (!fs.existsSync(guidePath) || !fs.readFileSync(guidePath, 'utf8').includes(`Expected SHA-256: \`${value.sha}\``)) fail('tester guide checksum does not match the artifact')

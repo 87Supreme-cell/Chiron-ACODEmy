@@ -4,6 +4,7 @@ release/
 test-results/
 playwright-report/
 screenshots/
+build/build-info.json
 graphify-out/
 .DS_Store
 npm-debug.log*

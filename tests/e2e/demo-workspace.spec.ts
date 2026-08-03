@@ -54,13 +54,17 @@ test('demo onboarding, persistence, clear, and reset stay local and explicit', a
   await expect(page.getByText(/2 active paths averaging 51% complete/).last()).toBeVisible()
 
   await page.getByRole('button', { name: 'Settings', exact: true }).click()
-  await expect(page.getByText('0.1.0-internal-arm64', { exact: true })).toBeVisible()
+  const expectedReleaseTag = packagedExecutable ? (process.env.CHIRON_EXPECTED_RELEASE_TAG || 'v0.1.0-internal.3') : 'development'
+  const expectedSourceCommit = packagedExecutable ? process.env.CHIRON_EXPECTED_COMMIT : 'uncommitted'
+  await expect(page.getByText(expectedReleaseTag, { exact: true })).toBeVisible()
+  if (expectedSourceCommit) await expect(page.getByText(expectedSourceCommit, { exact: true })).toBeVisible()
   await expect(page.getByText('arm64', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Copy diagnostic summary' }).click()
   await expect(page.getByText('Diagnostic summary copied. Paste it into your internal issue report.')).toBeVisible()
   const diagnostics = await page.evaluate(() => window.chiron?.copyDiagnosticSummary())
   expect(diagnostics).toEqual(expect.objectContaining({ ok: true }))
-  expect(diagnostics?.summary).toContain('Build: 0.1.0-internal-arm64')
+  expect(diagnostics?.summary).toContain(`Release tag: ${expectedReleaseTag}`)
+  if (expectedSourceCommit) expect(diagnostics?.summary).toContain(`Source commit: ${expectedSourceCommit}`)
   expect(diagnostics?.summary).toContain('Workspace mode: demo')
   expect(diagnostics?.summary).toContain('- learning paths: 2')
   expect(diagnostics?.summary).not.toMatch(/Jordan|Build a trustworthy study copilot|api\.openai\.com|workspace\.json|\/Users\//)

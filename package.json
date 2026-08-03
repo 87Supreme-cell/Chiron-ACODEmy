@@ -13,10 +13,15 @@
     "start": "electron .",
     "test": "vitest run",
     "test:e2e": "npm run build && playwright test",
-    "package:dmg": "npm run build && electron-builder --mac dmg --publish never",
+    "package:dmg": "node scripts/prepare-release-identity.mjs && npm run build && electron-builder --mac dmg --publish never",
     "release:manifest": "node scripts/release-manifest.mjs generate",
     "release:verify": "node scripts/release-manifest.mjs verify",
     "verify": "npm run test && npm run build"
+  },
+  "chironRelease": {
+    "tag": "v0.1.0-internal.3",
+    "architecture": "arm64",
+    "workOrder": "WO-0010"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",
@@ -50,6 +55,12 @@
       "dist/**/*",
       "electron/**/*",
       "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": "build/build-info.json",
+        "to": "build-info.json"
+      }
     ],
     "mac": {
       "category": "public.app-category.education",

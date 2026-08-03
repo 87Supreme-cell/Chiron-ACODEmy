@@ -45,7 +45,7 @@ export const workspaceRepository = {
   },
   async meta() {
     if (window.chiron) return window.chiron.getAppMeta()
-    return { version: 'browser-preview', buildId: 'browser-preview', architecture: 'browser', dataPath: 'Browser preview storage', platform: 'browser' }
+    return { version: 'browser-preview', buildId: 'browser-preview', releaseTag: 'browser-preview', sourceCommit: 'uncommitted', workingTreeDirty: true, architecture: 'browser', dataPath: 'Browser preview storage', platform: 'browser' }
   },
   async copyDiagnosticSummary(): Promise<DiagnosticSummaryResult> {
     if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'Diagnostic copy is available in the desktop app.' }
