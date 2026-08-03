@@ -2,7 +2,7 @@
 
 **Work Order:** `WO-0010 - Publish Internal Release 3 from Latest Main`
 
-**Status:** Final local artifact and `/Applications` verification complete; evidence commit, tag, publication, and published-asset read-back in progress
+**Status:** Complete — private Internal Release 3 published and independently read back
 
 **Prepared:** 2026-08-03
 
@@ -14,7 +14,13 @@ WO-0010 now generates packaged release provenance from Git, embeds it as a bound
 
 Final packaging fails closed when tracked source is modified. The final DMG was built once from the clean release-source commit and embeds that exact full SHA with `workingTreeDirty: false`.
 
-The exact final DMG app was copied into `/Applications`, verified, and launched through the installed executable with isolated local data. The installed test completed WO-0009 review/replace/merge/persistence and confirmed the `.3` tag and source commit in Settings. The prior installed app is recoverably preserved at `/private/tmp/Chiron-ACODEmy.pre-wo10-20260803.app`. Existing `v0.1.0-internal.1` and `v0.1.0-internal.2` releases remain unchanged.
+The exact final DMG app was copied into `/Applications`, verified, and launched through the installed executable with isolated local data. The installed test completed WO-0009 review/replace/merge/persistence and confirmed the `.3` tag and source commit in Settings. The prior installed app is recoverably preserved at `/private/tmp/Chiron-ACODEmy.pre-wo10-20260803.app`.
+
+Annotated tag `v0.1.0-internal.3` peels to the exact embedded release-source commit. Private GitHub prerelease `364359592` is published, is not a draft, remains marked prerelease, and contains exactly the DMG and checksum file:
+
+- `https://github.com/87Supreme-cell/Chiron-ACODEmy/releases/tag/v0.1.0-internal.3`
+
+Existing `v0.1.0-internal.1` and `v0.1.0-internal.2` releases remain unchanged.
 
 ## 2. Files and Systems Changed
 
@@ -94,6 +100,13 @@ CHIRON_EXECUTABLE=/Applications/Chiron-ACODEmy.app/Contents/MacOS/Chiron-ACODEmy
 - Final DMG `hdiutil verify`: **passed**.
 - Exact `/Applications` copy: **passed**; installed ASAR is byte-identical to the mounted source, quarantine is absent after the documented exact-path command, and strict/deep signature verification passes.
 - Installed WO-0009 and identity E2E: **1/1 passed**; the app opened from `/Applications`, displayed `.3` plus the full release-source commit, and completed intake review/replace/merge/persistence and grounded guidance with isolated data.
+- Annotated tag: **passed** — tag object `bf6b79923e44add828890c277506c3b896940a68` peels to `ee5a32e730dbf5f15b16b385560c066d4fa0d3f7`.
+- Private GitHub prerelease: **passed** — release `364359592`, non-draft, prerelease enabled, published `2026-08-03T17:38:37Z`.
+- Published asset allowlist: **passed** — exactly `Chiron-ACODEmy-0.1.0-arm64.dmg` and `SHA256SUMS.txt`.
+- Published DMG metadata: **passed** — asset `500345810`, `123557295 bytes`, GitHub digest `sha256:d9248ce80134f4f5e8b87052c7441393a17760955fb8234d4988e98d5295226c`.
+- Published checksum metadata: **passed** — asset `500291543`, `97 bytes`, GitHub digest `sha256:2d0d8670542e0292e1ab81d6b1a00158c681497a31c0855525a69d54ea4b117c`.
+- Fresh published-asset read-back: **passed** via the authenticated release-asset API; the downloaded DMG and checksum file are byte-identical to the frozen local assets.
+- Downloaded DMG integrity/signature: **passed** — independent SHA-256, `hdiutil verify`, mounted strict/deep signature, installed/downloaded ASAR identity, and clean embedded release metadata all agree.
 
 The final frozen artifact is `release/Chiron-ACODEmy-0.1.0-arm64.dmg`, `123557295 bytes`, SHA-256 `d9248ce80134f4f5e8b87052c7441393a17760955fb8234d4988e98d5295226c`.
 
@@ -127,16 +140,18 @@ Advisories:
 - The first full source E2E run retained an obsolete generic-build assertion and then experienced two downstream worker/process failures. The identity assertion was updated; the intake test now polls persisted personal state before checking the rendered demo label. Targeted reruns passed, followed by a clean full 4/4 source run.
 - Packaged Playwright launches initially failed with `EPERM` under workspace process controls. The same signed executable passed all 4 tests with the required host process-control permission, isolating the failure to the sandbox boundary.
 - Electron Builder initially lacked network access for its required Electron package. The approved packaging command succeeded with narrowly escalated network access.
+- The ordinary GitHub release-download path encountered three peer-side TCP/HTTP stream resets during the 124 MB read-back. The authenticated asset API over HTTP/1.1 completed successfully; the resulting full-size asset passed byte identity, checksum, DMG integrity, mount, signature, ASAR, and embedded-identity checks.
 
-## 7. Remaining Publication Gates
+## 7. Publication Evidence
 
-The operator authorized commit, push, tag, and publication. Local release and installation gates are complete. Remaining steps are:
+The operator authorized commit, push, tag, and publication. All gates completed:
 
-1. Commit and push the final manifest, checksum-bearing guide, and completion evidence while leaving the release tag pointed at the embedded source commit.
-2. Create and push annotated tag `v0.1.0-internal.3` at `ee5a32e730dbf5f15b16b385560c066d4fa0d3f7`.
-3. Publish the private prerelease with only the final DMG and `SHA256SUMS.txt`.
-4. Download/read back the published assets and verify tag target, release metadata, asset allowlist, checksums, DMG integrity, and signature.
+1. Release source committed/pushed as `ee5a32e730dbf5f15b16b385560c066d4fa0d3f7`.
+2. Local artifact evidence committed/pushed as `0410185074b6a6ee6f632f5ef4938987b87a1bce`.
+3. Annotated tag `v0.1.0-internal.3` created on the embedded source commit and pushed.
+4. Private prerelease published with only the frozen DMG and checksum sidecar.
+5. Published release metadata, tag target, two-asset allowlist, server digests, downloaded bytes, DMG filesystem, mounted application signature, ASAR, and embedded identity read back successfully.
 
 ## 8. GitHub Readiness
 
-The repository is private, the `.3` namespace was unused immediately before release, final local artifact/install gates pass, and the operator authorized publication. GitHub publication/read-back evidence will be appended below before the work order is closed.
+WO-0010 is GitHub-complete. Private Internal Release 3 is published and verified at the URL above. The installed test copy remains at `/Applications/Chiron-ACODEmy.app`; its normal workspace data was not used or changed by isolated E2E. The old installed application bundle remains at the temporary rollback path documented above and may be removed later after the operator is satisfied with `.3`.
