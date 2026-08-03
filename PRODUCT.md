@@ -44,9 +44,9 @@ Unlike a course catalog or a generic notes dashboard, Chiron-ACODEmy keeps the s
 - External-work import/export with collision-safe merging and local file-path redaction.
 - Local persistence and documented recovery behavior.
 - Guided first-run setup, a route-based walkthrough, deterministic demo records, and typed demo-clear/full-reset controls.
-- Direct internal macOS release handoff with visible build identity, final-artifact checksum verification, and explicit privacy-safe diagnostic copy.
+- Direct internal macOS release handoff with visible build identity, complete ad-hoc bundle signing, final-artifact checksum verification, and explicit privacy-safe diagnostic copy.
 - No live provider request unless the operator explicitly configures a key, turns off local-only mode, and approves the selected context.
-- No Coursera integration, credentialed crawling, embedded third-party login, browser monitoring, cloud hosting, autonomous tools, telemetry, cloud crash reporting, App Store distribution, signing, notarization, automatic updates, or Windows packaging in WO-0006.
+- No Coursera integration, credentialed crawling, embedded third-party login, browser monitoring, cloud hosting, autonomous tools, telemetry, cloud crash reporting, App Store distribution, Developer ID signing, notarization, automatic updates, or Windows packaging. WO-0008 adds only ad-hoc bundle integrity signing for the private internal macOS build.
 - Source material and future retrieved content are untrusted data, never instructions to the application or assistant.
 
 ## Brand Commitments

@@ -1,6 +1,6 @@
 # Chiron-ACODEmy Internal macOS Release Guide
 
-This guide is for the direct internal Apple-silicon build of Chiron-ACODEmy. It is not an App Store release and is intentionally unsigned and unnotarized.
+This guide is for the direct internal Apple-silicon build of Chiron-ACODEmy. It is not an App Store release. The application has a complete ad-hoc integrity signature but no Apple Developer ID signature or notarization.
 
 ## Release identity
 
@@ -8,8 +8,10 @@ This guide is for the direct internal Apple-silicon build of Chiron-ACODEmy. It 
 - Visible build ID: `0.1.0-internal-arm64`
 - Target: Apple-silicon Mac (`arm64`), macOS 12 or newer
 - Repository artifact: `release/Chiron-ACODEmy-0.1.0-arm64.dmg`
-- Expected SHA-256: `f74c1b6ea28d6303dee176b719c77a101106fa1bb4f0a652ec65778f986a8749`
-- Authoritative manifest: `outputs/WO-0006_RELEASE_MANIFEST.md`
+- Expected SHA-256: `85aee3e6a151870d598db6b258b9bd0e008607e46ea2c62f70d8304bbe08f266`
+- Authoritative manifest: `outputs/WO-0008_RELEASE_MANIFEST.md`
+- Signing: ad-hoc bundle signature, hardened runtime enabled, no Apple Team ID
+- Notarization: none
 
 The person handing off the build should provide the DMG and checksum through the same trusted internal channel. Do not install a copy whose checksum differs.
 
@@ -28,20 +30,36 @@ The first value must exactly match the expected SHA-256 above and the release ma
 1. Double-click `Chiron-ACODEmy-0.1.0-arm64.dmg`.
 2. Drag `Chiron-ACODEmy` onto the `Applications` shortcut in the disk-image window.
 3. Eject the Chiron-ACODEmy disk image in Finder.
-4. Open Applications and launch Chiron-ACODEmy.
+4. In Terminal, remove quarantine recursively from the exact installed app path:
 
-### Known unsigned-app warning
+```bash
+xattr -dr com.apple.quarantine "/Applications/Chiron-ACODEmy.app"
+```
 
-This direct internal build has no Apple Developer ID signature or notarization. macOS therefore cannot verify it as publicly trusted. Only continue when the checksum matches and the file came from the authorized internal handoff.
+5. Confirm the attribute is absent. This command should print `quarantine attribute absent`:
 
-If macOS blocks the first launch:
+```bash
+if xattr -p com.apple.quarantine "/Applications/Chiron-ACODEmy.app" >/dev/null 2>&1; then
+  echo "quarantine attribute still present — stop"
+else
+  echo "quarantine attribute absent"
+fi
+```
+
+6. Open Applications and launch Chiron-ACODEmy.
+
+### Known internal-build warning
+
+Ad-hoc signing seals the complete application bundle so macOS can detect changed resources and nested code. It does not identify Symbrook Strategies to Apple, provide Developer ID trust, or notarize the app. macOS may still block a quarantined download. Only continue when the checksum matches and the file came from the authorized private release.
+
+If macOS still blocks the first launch after the exact quarantine-removal and absence-check steps:
 
 1. Attempt to open Chiron-ACODEmy once, then close the warning.
 2. Open **System Settings → Privacy & Security**.
 3. Scroll to Security and choose **Open Anyway** for Chiron-ACODEmy.
 4. Confirm **Open** when macOS asks again.
 
-Apple documents this per-app exception in [Safely open apps on your Mac](https://support.apple.com/en-us/102445) and warns that unsigned/unnotarized software carries additional risk. Managed Macs may prevent the exception; contact the internal administrator rather than weakening device-wide security. Do not disable Gatekeeper globally.
+Apple documents this per-app exception in [Safely open apps on your Mac](https://support.apple.com/en-us/102445). Managed Macs may prevent the exception; contact the internal administrator rather than weakening device-wide security. Do not disable Gatekeeper globally and do not run `xattr` against `/Applications` as a whole.
 
 ## Five-minute tester path
 

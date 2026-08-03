@@ -2,17 +2,19 @@ const { app, BrowserWindow, clipboard, dialog, ipcMain, safeStorage, session, sh
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const { createProviderService } = require('./provider.cjs')
+const { createE2ESafeStorage } = require('./e2e-safe-storage.cjs')
 const { createExternalService } = require('./external.cjs')
 const { createJsonStore } = require('./store.cjs')
 const { buildDiagnosticSummary } = require('./diagnostics.cjs')
 
 const isE2E = process.env.CHIRON_E2E === '1'
+const hasIsolatedE2EData = isE2E && Boolean(process.env.CHIRON_USER_DATA_DIR)
 const isDevelopment = !app.isPackaged && !isE2E
 let store
 let provider
 let external
 
-if (isE2E && process.env.CHIRON_USER_DATA_DIR) {
+if (hasIsolatedE2EData) {
   app.setPath('userData', path.resolve(process.env.CHIRON_USER_DATA_DIR))
 }
 
@@ -109,7 +111,7 @@ app.whenReady().then(() => {
   store = createJsonStore(path.join(app.getPath('userData'), 'workspace.json'))
   provider = createProviderService({
     secretPath: path.join(app.getPath('userData'), 'provider-secret.bin'),
-    safeStorage,
+    safeStorage: hasIsolatedE2EData ? createE2ESafeStorage() : safeStorage,
   })
   external = createExternalService({
     shell: isE2E ? { openExternal: async () => undefined } : shell,

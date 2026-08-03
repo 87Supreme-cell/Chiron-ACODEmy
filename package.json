@@ -42,6 +42,7 @@
     "appId": "com.symbrook.chironacodemy",
     "productName": "Chiron-ACODEmy",
     "asar": true,
+    "forceCodeSigning": true,
     "directories": {
       "output": "release"
     },
@@ -56,10 +57,17 @@
       "target": [
         "dmg"
       ],
-      "identity": null,
+      "identity": "-",
+      "hardenedRuntime": true,
+      "strictVerify": true,
+      "gatekeeperAssess": false,
+      "entitlements": "build/entitlements.mac.plist",
+      "entitlementsInherit": "build/entitlements.mac.plist",
+      "notarize": false,
       "artifactName": "Chiron-ACODEmy-${version}-${arch}.${ext}"
     },
     "dmg": {
+      "sign": false,
       "title": "Chiron-ACODEmy ${version}",
       "contents": [
         {

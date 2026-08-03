@@ -6,7 +6,7 @@ Use this checklist for a future approved release work order. It does not authori
 
 - [ ] Active work order identifies version, platform, architecture, distribution audience, and excluded channels.
 - [ ] `package.json`, artifact name, visible Settings build ID, `.app` Info.plist version/build, and release docs agree.
-- [ ] Signing, notarization, updater, telemetry, and provider behavior are stated accurately.
+- [ ] Signing, hardened runtime, entitlements, notarization, updater, telemetry, and provider behavior are stated accurately.
 - [ ] Release notes do not claim an unverified platform, provider call, credential store, or distribution channel.
 
 ## Source gate
@@ -27,7 +27,8 @@ Use this checklist for a future approved release work order. It does not authori
 - [ ] Confirm bundle ID, version/build, minimum macOS, and executable architecture.
 - [ ] Run the packaged application test suite with isolated user data.
 - [ ] Exercise first run, demo load/persistence/clear/reset, local assistant, external capture, and provider-offline behavior.
-- [ ] Record expected `codesign`/`spctl` results; an unsigned internal exception must never be described as trusted signing.
+- [ ] `codesign --verify --deep --strict --verbose=4` passes for staged, DMG-copied, installed, and downloaded application copies.
+- [ ] Confirm the internal app is fully ad-hoc signed with sealed resources, bound bundle metadata, hardened runtime, expected Electron entitlements, no Apple Team ID, and no notarization claim.
 - [ ] Inspect packaged contents for `.env`, credentials, provider secret files, real workspace data, screenshots, test data, and unexpected update capability.
 - [ ] Generate the manifest and `SHA256SUMS.txt`, then run `npm run release:verify`.
 - [ ] Independently recompute SHA-256 and compare it with the manifest.
@@ -37,7 +38,8 @@ Use this checklist for a future approved release work order. It does not authori
 - [ ] Tester guide names the exact artifact and checksum.
 - [ ] Install, Gatekeeper exception, launch, provider-skip, demo, reset, issue-reporting, uninstall, and local-data-retention instructions are current.
 - [ ] Handoff provides the DMG and checksum through the trusted internal channel.
-- [ ] Tester verifies checksum before making an unsigned-app exception.
+- [ ] Tester verifies checksum before installation or any quarantine/Gatekeeper exception.
+- [ ] Quarantine removal targets only the installed app after copy, and a separate check confirms the attribute is absent before launch.
 - [ ] No release upload, Git tag, GitHub push, signing, or distribution occurs without its explicit operator gate.
 
 ## Completion evidence
