@@ -5,6 +5,7 @@ const { createProviderService } = require('./provider.cjs')
 const { createE2ESafeStorage } = require('./e2e-safe-storage.cjs')
 const { createExternalService } = require('./external.cjs')
 const { createIntakeFileService } = require('./intake.cjs')
+const { createKnowledgeFileService } = require('./knowledge-files.cjs')
 const { createJsonStore } = require('./store.cjs')
 const { buildDiagnosticSummary } = require('./diagnostics.cjs')
 const { buildId, readReleaseIdentity } = require('./release-identity.cjs')
@@ -16,6 +17,7 @@ let store
 let provider
 let external
 let intakeFiles
+let knowledgeFiles
 
 if (hasIsolatedE2EData) {
   app.setPath('userData', path.resolve(process.env.CHIRON_USER_DATA_DIR))
@@ -49,7 +51,9 @@ function registerIpc() {
   ipcMain.handle('workspace:reset', trustedHandler(async () => {
     const removed = await provider.deleteKey()
     if (!removed.ok) return { ok: false, errorCode: removed.errorCode || 'key_delete_failed', message: 'Reset stopped because the encrypted provider key could not be removed.' }
-    return { ok: true, data: store.reset(), message: 'Local workspace and provider key were reset.' }
+    const filesRemoved = knowledgeFiles.reset()
+    if (!filesRemoved.ok) return filesRemoved
+    return { ok: true, data: store.reset(), message: 'Local workspace, managed knowledge files, and provider key were reset.' }
   }))
   ipcMain.handle('app:meta', trustedHandler(() => ({
     version: app.getVersion(),
@@ -89,6 +93,10 @@ function registerIpc() {
   ipcMain.handle('external:export', trustedHandler((bundle) => external.exportBundle(bundle)))
   ipcMain.handle('external:import', trustedHandler(() => external.importBundle()))
   ipcMain.handle('intake:choose-file', trustedHandler(() => intakeFiles.chooseFile()))
+  ipcMain.handle('knowledge:choose-file', trustedHandler(() => knowledgeFiles.chooseFile()))
+  ipcMain.handle('knowledge:finalize-file', trustedHandler((stagingToken) => knowledgeFiles.finalize(stagingToken)))
+  ipcMain.handle('knowledge:discard-file', trustedHandler((stagingToken) => knowledgeFiles.discard(stagingToken)))
+  ipcMain.handle('knowledge:delete-file', trustedHandler((managedId) => knowledgeFiles.remove(managedId)))
 }
 
 function createWindow() {
@@ -134,6 +142,7 @@ app.whenReady().then(() => {
     dialog,
   })
   intakeFiles = createIntakeFileService({ dialog })
+  knowledgeFiles = createKnowledgeFileService({ dialog, userDataPath: app.getPath('userData') })
   session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
     const allowed = details.url.startsWith('file://') || details.url.startsWith('devtools://') ||
       (isDevelopment && details.url.startsWith('http://127.0.0.1:5173')) ||

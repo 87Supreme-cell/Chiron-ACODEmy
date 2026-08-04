@@ -1,7 +1,7 @@
-import type { AppData, DiagnosticSummaryResult, ExternalOperationResult, ExternalWorkBundle, IntakeFileResult, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus, WorkspaceResetResult } from './types'
+import type { AppData, DiagnosticSummaryResult, ExternalOperationResult, ExternalWorkBundle, IntakeFileResult, KnowledgeFileResult, ProviderCompletionRequest, ProviderCompletionResult, ProviderStatus, WorkspaceResetResult } from './types'
 
 export const createEmptyData = (): AppData => ({
-  version: 3,
+  version: 4,
   workspaceMode: 'personal',
   onboardingCompleted: false,
   walkthroughDismissed: false,
@@ -9,6 +9,7 @@ export const createEmptyData = (): AppData => ({
   learningPaths: [],
   sources: [],
   notes: [],
+  knowledgeRecords: [],
   certifications: [],
   externalSites: [],
   externalSessions: [],
@@ -86,5 +87,21 @@ export const workspaceRepository = {
   async chooseIntakeFile(): Promise<IntakeFileResult> {
     if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'Local file intake is available in the desktop app.' }
     return window.chiron.chooseIntakeFile()
+  },
+  async chooseKnowledgeFile(): Promise<KnowledgeFileResult> {
+    if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'Managed file import is available in the desktop app. Pasted content remains available here.' }
+    return window.chiron.chooseKnowledgeFile()
+  },
+  async finalizeKnowledgeFile(stagingToken: string): Promise<KnowledgeFileResult> {
+    if (!window.chiron) return { ok: false, errorCode: 'desktop_required', message: 'Managed file storage is available in the desktop app.' }
+    return window.chiron.finalizeKnowledgeFile(stagingToken)
+  },
+  async discardKnowledgeFile(stagingToken: string): Promise<KnowledgeFileResult> {
+    if (!window.chiron) return { ok: true }
+    return window.chiron.discardKnowledgeFile(stagingToken)
+  },
+  async deleteKnowledgeFile(managedId: string): Promise<KnowledgeFileResult> {
+    if (!window.chiron) return { ok: true }
+    return window.chiron.deleteKnowledgeFile(managedId)
   },
 }

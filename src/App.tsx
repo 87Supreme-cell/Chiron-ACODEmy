@@ -34,6 +34,7 @@ import { clearDemoWorkspace, createDemoWorkspace, hasWorkspaceRecords } from './
 import { OnboardingFlow } from './OnboardingFlow'
 import { WorkspaceIntakeFlow } from './WorkspaceIntakeFlow'
 import { ExternalWorkView } from './ExternalWorkView'
+import { KnowledgeBaseView } from './KnowledgeBaseView'
 import { buildExternalWorkBundle, captureExternalSession, createExternalSession, mergeExternalWorkBundle, type ExternalCaptureInput } from './external-work'
 import { buildProviderContext, providerContextBytes } from './provider-context'
 import type {
@@ -45,6 +46,7 @@ import type {
   ExternalFileReference,
   ExternalSite,
   LearningPath,
+  KnowledgeRecord,
   Note,
   Profile,
   ProviderContext,
@@ -68,7 +70,6 @@ const navigation: { id: ViewId; label: string; icon: typeof Home }[] = [
 const kindForView: Partial<Record<ViewId, RecordKind>> = {
   paths: 'path',
   sources: 'source',
-  knowledge: 'note',
   certifications: 'certification',
 }
 
@@ -93,6 +94,7 @@ function App() {
   const [view, setView] = useState<ViewId>('home')
   const [editor, setEditor] = useState<{ kind: RecordKind; record?: AnyRecord } | null>(null)
   const [pendingDelete, setPendingDelete] = useState<{ kind: RecordKind; id: string; title: string } | null>(null)
+  const [pendingKnowledgeDelete, setPendingKnowledgeDelete] = useState<KnowledgeRecord | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const [navOpen, setNavOpen] = useState(false)
   const [quickAddOpen, setQuickAddOpen] = useState(false)
@@ -181,6 +183,50 @@ function App() {
     setPendingDelete(null)
   }
 
+  const saveKnowledgeRecord = async (record: KnowledgeRecord, stagingToken?: string) => {
+    let finalizedManagedId = ''
+    let nextRecord = record
+    if (stagingToken && record.originalFile) {
+      const finalized = await workspaceRepository.finalizeKnowledgeFile(stagingToken)
+      if (!finalized.ok || !finalized.managedId) {
+        setToast(finalized.message ?? 'The reviewed file could not be stored.')
+        return false
+      }
+      finalizedManagedId = finalized.managedId
+      nextRecord = { ...record, originalFile: { ...record.originalFile, managedId: finalizedManagedId } }
+    }
+    const saved = await persist((current) => {
+      const exists = current.knowledgeRecords.some((item) => item.id === nextRecord.id)
+      return { ...current, knowledgeRecords: exists ? current.knowledgeRecords.map((item) => item.id === nextRecord.id ? nextRecord : item) : [nextRecord, ...current.knowledgeRecords] }
+    })
+    if (!saved && finalizedManagedId) await workspaceRepository.deleteKnowledgeFile(finalizedManagedId)
+    return saved
+  }
+
+  const deleteKnowledgeRecord = async () => {
+    const record = pendingKnowledgeDelete
+    if (!record) return
+    setPendingKnowledgeDelete(null)
+    const saved = await persist((current) => ({ ...current, knowledgeRecords: current.knowledgeRecords.filter((item) => item.id !== record.id) }))
+    if (!saved) return
+    if (record.originalFile?.managedId) {
+      const removed = await workspaceRepository.deleteKnowledgeFile(record.originalFile.managedId)
+      if (!removed.ok) {
+        await persist((current) => ({ ...current, knowledgeRecords: [record, ...current.knowledgeRecords.filter((item) => item.id !== record.id)] }))
+        setToast(removed.message ?? 'The managed file could not be removed, so the knowledge record was restored.')
+        return
+      }
+    }
+    setToast('Knowledge record and managed file deleted.')
+  }
+
+  const cleanupRemovedKnowledgeFiles = async (before: AppData, after: AppData) => {
+    const retained = new Set(after.knowledgeRecords.map((record) => record.originalFile?.managedId).filter(Boolean))
+    const removed = before.knowledgeRecords.map((record) => record.originalFile?.managedId).filter((managedId): managedId is string => Boolean(managedId && !retained.has(managedId)))
+    const results = await Promise.all(removed.map((managedId) => workspaceRepository.deleteKnowledgeFile(managedId)))
+    if (results.some((result) => !result.ok)) setToast('Workspace records changed, but one managed file could not be removed. Full reset will clear managed knowledge storage.')
+  }
+
   const saveExternalSite = (site: ExternalSite) => persist((current) => {
     const exists = current.externalSites.some((item) => item.id === site.id)
     return { ...current, externalSites: exists ? current.externalSites.map((item) => item.id === site.id ? site : item) : [site, ...current.externalSites] }
@@ -250,10 +296,10 @@ function App() {
             {view === 'paths' && <PathsView items={data.learningPaths} onAdd={() => setEditor({ kind: 'path' })} onEdit={(record) => setEditor({ kind: 'path', record })} onDelete={(record) => setPendingDelete({ kind: 'path', id: record.id, title: record.title })} />}
             {view === 'external' && <ExternalWorkView data={data} onSaveSite={saveExternalSite} onDeleteSite={deleteExternalSite} onOpenSite={openExternalSite} onCapture={captureSession} onChooseFiles={chooseExternalFiles} onImport={importExternalWork} onExport={exportExternalWork} />}
             {view === 'sources' && <SourcesView items={data.sources} onAdd={() => setEditor({ kind: 'source' })} onEdit={(record) => setEditor({ kind: 'source', record })} onDelete={(record) => setPendingDelete({ kind: 'source', id: record.id, title: record.title })} />}
-            {view === 'knowledge' && <NotesView items={data.notes} sources={data.sources} onAdd={() => setEditor({ kind: 'note' })} onEdit={(record) => setEditor({ kind: 'note', record })} onDelete={(record) => setPendingDelete({ kind: 'note', id: record.id, title: record.title })} />}
+            {view === 'knowledge' && <KnowledgeBaseView data={data} onSave={saveKnowledgeRecord} onDelete={setPendingKnowledgeDelete} onAddLegacy={() => setEditor({ kind: 'note' })} onEditLegacy={(record) => setEditor({ kind: 'note', record })} onDeleteLegacy={(record) => setPendingDelete({ kind: 'note', id: record.id, title: record.title })} />}
             {view === 'certifications' && <CertificationsView items={data.certifications} onAdd={() => setEditor({ kind: 'certification' })} onEdit={(record) => setEditor({ kind: 'certification', record })} onDelete={(record) => setPendingDelete({ kind: 'certification', id: record.id, title: record.title })} />}
             {view === 'assistant' && <AssistantPanel data={data} providerStatus={providerStatus} full onUpdate={(messages) => persist((current) => ({ ...current, assistantMessages: messages }))} onSettingsUpdate={(settings, message) => persist((current) => ({ ...current, settings }), message)} onProviderStatusChange={refreshProviderStatus} />}
-            {view === 'settings' && <SettingsView data={data} meta={meta} providerStatus={providerStatus} onUpdate={(next, message) => persist(() => next, message ?? 'Settings saved.')} onProviderStatusChange={refreshProviderStatus} onOpenIntake={() => { setToast(null); setIntakeOpen(true) }} onLoadDemo={() => persist((current) => createDemoWorkspace(current), 'Synthetic demo workspace loaded in Offline Local Mode.')} onClearDemo={async () => { const saved = await persist((current) => clearDemoWorkspace(current), 'Demo workspace cleared. Provider key, if stored, was not removed.'); if (saved) { setUnlocked(false); setView('home') } }} onReset={async () => { const result = await workspaceRepository.reset(); if (result.ok && result.data) { commitData(result.data); setUnlocked(false); setView('home'); setToast(result.message ?? 'Local workspace reset.'); await refreshProviderStatus() } else setToast(result.message ?? 'Reset could not be completed.') }} onReplay={() => { void persist((current) => ({ ...current, walkthroughDismissed: false }), 'Walkthrough restored.'); setView('home') }} onLock={() => { setUnlocked(false); setView('home') }} />}
+            {view === 'settings' && <SettingsView data={data} meta={meta} providerStatus={providerStatus} onUpdate={(next, message) => persist(() => next, message ?? 'Settings saved.')} onProviderStatusChange={refreshProviderStatus} onOpenIntake={() => { setToast(null); setIntakeOpen(true) }} onLoadDemo={async () => { const before = dataRef.current; if (!before) return; const next = createDemoWorkspace(before); const saved = await persist(() => next, 'Synthetic demo workspace loaded in Offline Local Mode.'); if (saved) await cleanupRemovedKnowledgeFiles(before, next) }} onClearDemo={async () => { const saved = await persist((current) => clearDemoWorkspace(current), 'Demo workspace cleared. Provider key, if stored, was not removed.'); if (saved) { setUnlocked(false); setView('home') } }} onReset={async () => { const result = await workspaceRepository.reset(); if (result.ok && result.data) { commitData(result.data); setUnlocked(false); setView('home'); setToast(result.message ?? 'Local workspace reset.'); await refreshProviderStatus() } else setToast(result.message ?? 'Reset could not be completed.') }} onReplay={() => { void persist((current) => ({ ...current, walkthroughDismissed: false }), 'Walkthrough restored.'); setView('home') }} onLock={() => { setUnlocked(false); setView('home') }} />}
           </main>
           {data.settings.showAssistant && view !== 'assistant' && (
             <aside className="assistant-rail" aria-label="Learning assistant">
@@ -264,7 +310,8 @@ function App() {
       </div>
       {editor && <RecordEditor kind={editor.kind} record={editor.record} sources={data.sources} onClose={() => setEditor(null)} onSave={saveRecord} />}
       {pendingDelete && <ConfirmDialog title={`Delete “${pendingDelete.title}”?`} body="This removes the local record. The action cannot be undone from inside the app." onCancel={() => setPendingDelete(null)} onConfirm={deleteRecord} />}
-      {intakeOpen && <WorkspaceIntakeFlow data={data} onCancel={() => setIntakeOpen(false)} onSave={async (next) => { const saved = await persist(() => next, next.workspaceMode === 'personal' ? 'Real workspace records saved locally.' : 'Workspace saved.'); if (saved) { setIntakeOpen(false); setView('home') } }} />}
+      {pendingKnowledgeDelete && <ConfirmDialog title={`Delete “${pendingKnowledgeDelete.title}”?`} body={pendingKnowledgeDelete.originalFile ? 'This removes the reviewed record and Chiron’s managed copy of the imported file. The original source file is not affected.' : 'This removes the reviewed local knowledge record. The action cannot be undone from inside the app.'} onCancel={() => setPendingKnowledgeDelete(null)} onConfirm={() => { void deleteKnowledgeRecord() }} />}
+      {intakeOpen && <WorkspaceIntakeFlow data={data} onCancel={() => setIntakeOpen(false)} onSave={async (next) => { const before = dataRef.current; const saved = await persist(() => next, next.workspaceMode === 'personal' ? 'Real workspace records saved locally.' : 'Workspace saved.'); if (saved) { if (before) await cleanupRemovedKnowledgeFiles(before, next); setIntakeOpen(false); setView('home') } }} />}
       {toast && <div className="toast" role="status"><Check size={16} />{toast}</div>}
     </div>
   )
@@ -336,7 +383,8 @@ function Topbar({ title, profile, onMenu, onAdd, addLabel, quickAddOpen, onQuick
 function HomeView({ data, providerStatus, onNavigate, onAdd, onCaptureSession, onDismissWalkthrough }: { data: AppData; providerStatus: ProviderStatus | null; onNavigate: (view: ViewId) => void; onAdd: (kind: RecordKind) => void; onCaptureSession: (sessionId: string) => void; onDismissWalkthrough: () => void }) {
   const activePaths = data.learningPaths.filter((path) => path.status === 'active')
   const nextPath = data.workspaceMode === 'demo' ? activePaths[0] : [...activePaths].sort((a, b) => a.progress - b.progress)[0]
-  const recentNotes = data.notes.slice(0, 3)
+  const recentKnowledge = [...data.knowledgeRecords].sort((a, b) => b.addedAt.localeCompare(a.addedAt)).slice(0, 3)
+  const recentNotes = data.notes.slice(0, Math.max(0, 3 - recentKnowledge.length))
   const verifiedSources = data.sources.filter((source) => source.trust === 'verified').length
   const evidence = data.certifications.filter((item) => item.evidence.trim()).length
   const recommendations = buildDashboardRecommendations(data)
@@ -378,14 +426,14 @@ function HomeView({ data, providerStatus, onNavigate, onAdd, onCaptureSession, o
           {activePaths.length ? activePaths.slice(0, 3).map((path) => <PathRow key={path.id} path={path} />) : <QuietEmpty text="Active paths will appear here." />}
           <SectionHeading title="External sessions" action={data.externalSites.length || recentExternalSessions.length ? 'Open external work' : undefined} onAction={() => onNavigate('external')} />
           {recentExternalSessions.length ? <div className="home-session-list">{recentExternalSessions.map((session) => <button key={session.id} onClick={() => session.status === 'uncaptured' ? onCaptureSession(session.id) : onNavigate('external')}><span className={`home-session-state home-session-state--${session.status}`} /><span><strong>{session.siteName}</strong><small>{session.status === 'uncaptured' ? 'Awaiting capture' : session.nextAction || session.captureArtifacts.join(' · ') || 'Captured'}</small></span><ChevronRight size={16} /></button>)}</div> : <QuietEmpty text="Browser handoffs and captured results will appear here." />}
-          <SectionHeading title="Recent knowledge" action={recentNotes.length ? 'Open library' : undefined} onAction={() => onNavigate('knowledge')} />
-          {recentNotes.length ? <div className="knowledge-list">{recentNotes.map((note) => <button key={note.id} onClick={() => onNavigate('knowledge')}><FileText size={17} /><span><strong>{note.title}</strong><small>{note.kind} · {note.tags.slice(0, 2).join(', ') || 'untagged'}</small></span><ChevronRight size={16} /></button>)}</div> : <QuietEmpty text="Notes and summaries will form your knowledge trail." />}
+          <SectionHeading title="Recent knowledge" action={recentKnowledge.length || recentNotes.length ? 'Open library' : undefined} onAction={() => onNavigate('knowledge')} />
+          {recentKnowledge.length || recentNotes.length ? <div className="knowledge-list">{recentKnowledge.map((record) => <button key={record.id} onClick={() => onNavigate('knowledge')}><FileText size={17} /><span><strong>{record.title}</strong><small>{record.sourceType} · {record.status}</small></span><ChevronRight size={16} /></button>)}{recentNotes.map((note) => <button key={note.id} onClick={() => onNavigate('knowledge')}><FileText size={17} /><span><strong>{note.title}</strong><small>workspace {note.kind} · {note.tags.slice(0, 2).join(', ') || 'untagged'}</small></span><ChevronRight size={16} /></button>)}</div> : <QuietEmpty text="Import a document or paste course material to build a searchable evidence trail." />}
         </div>
         <aside className="evidence-column">
           <SectionHeading title="Evidence pulse" />
           <div className="evidence-ledger">
             <EvidenceLine value={data.sources.length} label="Sources registered" detail={`${verifiedSources} verified`} tone="gold" />
-            <EvidenceLine value={data.notes.length} label="Knowledge records" detail={`${data.notes.filter((note) => note.kind === 'summary').length} summaries`} tone="copper" />
+            <EvidenceLine value={data.knowledgeRecords.length} label="Ingested knowledge" detail={`${data.knowledgeRecords.filter((record) => record.status === 'processed').length} processed`} tone="copper" />
             <EvidenceLine value={data.certifications.length} label="Skill records" detail={`${evidence} with evidence`} tone="white" />
             <EvidenceLine value={data.externalSessions.length} label="External sessions" detail={`${data.externalSessions.filter((session) => session.status === 'uncaptured').length} awaiting capture`} tone="gold" />
           </div>
@@ -400,7 +448,7 @@ function Walkthrough({ data, providerStatus, onNavigate, onDismiss }: { data: Ap
   const steps: { title: string; detail: string; view: ViewId; done: boolean }[] = [
     { title: 'Review the mission', detail: 'See the outcome, progress, and next action.', view: 'paths', done: data.learningPaths.length > 0 },
     { title: 'Inspect external capture', detail: 'Open a session and see what came back.', view: 'external', done: data.externalSessions.some((item) => item.status === 'captured') },
-    { title: 'Trace the evidence', detail: 'Connect notes, sources, and skill proof.', view: 'knowledge', done: data.notes.length > 0 && data.certifications.length > 0 },
+    { title: 'Trace the evidence', detail: 'Connect documents, sources, and skill proof.', view: 'knowledge', done: data.knowledgeRecords.length > 0 && data.certifications.length > 0 },
     { title: 'Ask from local context', detail: 'Try “What should I work on next?”', view: 'assistant', done: data.assistantMessages.length > 0 },
   ]
   return <section className="walkthrough"><header><div><span className="step-label">Start here · about 5 minutes</span><h2>Follow one learning loop</h2></div><button className="icon-button" onClick={onDismiss} aria-label="Dismiss walkthrough"><X size={17} /></button></header><div className="walkthrough-steps">{steps.map((step, index) => <button key={step.title} onClick={() => onNavigate(step.view)}><span className={step.done ? 'is-done' : ''}>{step.done ? <Check size={14} /> : index + 1}</span><div><strong>{step.title}</strong><small>{step.detail}</small></div><ChevronRight size={16} /></button>)}</div><footer><ShieldCheck size={15} /><span>{providerDisplay(data.settings, providerStatus).label}. Demo mode never enables live AI.</span></footer></section>

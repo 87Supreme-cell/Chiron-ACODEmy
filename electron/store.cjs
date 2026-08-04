@@ -2,8 +2,8 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { normalizeExternalBundle } = require('./external.cjs')
 
-const DATA_VERSION = 3
-const MAX_DATA_BYTES = 2 * 1024 * 1024
+const DATA_VERSION = 4
+const MAX_DATA_BYTES = 24 * 1024 * 1024
 const COLLECTIONS = ['learningPaths', 'sources', 'notes', 'certifications', 'assistantMessages']
 
 function createDefaultData() {
@@ -16,6 +16,7 @@ function createDefaultData() {
     learningPaths: [],
     sources: [],
     notes: [],
+    knowledgeRecords: [],
     certifications: [],
     externalSites: [],
     externalSessions: [],
@@ -48,6 +49,36 @@ function cleanRecord(record) {
   return typeof cleaned.id === 'string' ? cleaned : null
 }
 
+function cleanKnowledgeRecord(record) {
+  if (!record || typeof record !== 'object' || Array.isArray(record)) return null
+  const id = cleanText(record.id, 100)
+  const allowedTypes = new Set(['pdf', 'text', 'markdown', 'pasted-note', 'pasted-course', 'pasted-website', 'certificate-image'])
+  const allowedStatuses = new Set(['processed', 'needs-review', 'unsupported'])
+  if (!id || !allowedTypes.has(record.sourceType)) return null
+  const file = record.originalFile && typeof record.originalFile === 'object' && !Array.isArray(record.originalFile)
+    ? {
+        managedId: cleanText(record.originalFile.managedId, 100),
+        name: cleanText(record.originalFile.name, 240),
+        extension: cleanText(record.originalFile.extension, 16),
+        sizeBytes: Number.isFinite(record.originalFile.sizeBytes) ? Math.max(0, Math.min(record.originalFile.sizeBytes, 12 * 1024 * 1024)) : 0,
+        mimeType: cleanText(record.originalFile.mimeType, 100),
+      }
+    : null
+  return {
+    id,
+    title: cleanText(record.title, 160),
+    sourceType: record.sourceType,
+    originalFile: file?.managedId && file.name ? file : null,
+    extractedText: cleanText(record.extractedText, 120_000),
+    summary: cleanText(record.summary, 2_000),
+    learningPathId: cleanText(record.learningPathId, 100),
+    certificationId: cleanText(record.certificationId, 100),
+    skills: Array.isArray(record.skills) ? record.skills.slice(0, 30).map((item) => cleanText(item, 100)).filter(Boolean) : [],
+    addedAt: cleanText(record.addedAt, 80),
+    status: allowedStatuses.has(record.status) ? record.status : 'needs-review',
+  }
+}
+
 function normalizeData(candidate) {
   const defaults = createDefaultData()
   if (!candidate || typeof candidate !== 'object' || Array.isArray(candidate)) return defaults
@@ -72,6 +103,9 @@ function normalizeData(candidate) {
       ? candidate[key].slice(0, 1000).map(cleanRecord).filter(Boolean)
       : []
   }
+  normalized.knowledgeRecords = Array.isArray(candidate.knowledgeRecords)
+    ? candidate.knowledgeRecords.slice(0, 250).map(cleanKnowledgeRecord).filter(Boolean)
+    : []
 
   const external = normalizeExternalBundle({
     schema: 'chiron-external-work',
@@ -112,7 +146,7 @@ function createJsonStore(filePath) {
       const normalized = normalizeData(candidate)
       const serialized = JSON.stringify(normalized, null, 2)
       if (Buffer.byteLength(serialized, 'utf8') > MAX_DATA_BYTES) {
-        throw new Error('Local workspace exceeds the 2 MB safety limit.')
+        throw new Error('Local workspace exceeds the 24 MB safety limit. Remove large extracted records before saving more.')
       }
       fs.mkdirSync(path.dirname(filePath), { recursive: true, mode: 0o700 })
       const temporaryPath = `${filePath}.tmp`

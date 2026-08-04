@@ -27,7 +27,7 @@ describe('minimum live context', () => {
   it('returns a valid empty envelope without inventing records', () => {
     const result = buildProviderContext('Help me study', createEmptyData())
     expect(result.records).toEqual([])
-    expect(result.omittedCounts).toEqual({ learningPaths: 0, sources: 0, notes: 0, certifications: 0, externalSessions: 0 })
+    expect(result.omittedCounts).toEqual({ learningPaths: 0, sources: 0, notes: 0, knowledgeRecords: 0, certifications: 0, externalSessions: 0 })
   })
 
   it('includes captured external results but excludes file paths and full site URLs', () => {

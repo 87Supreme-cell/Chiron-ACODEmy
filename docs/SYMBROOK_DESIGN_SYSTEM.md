@@ -125,6 +125,7 @@ Because Chiron-ACODEmy is a daily student learning product, apply the Symbrook s
 - use crimson for primary actions and active navigation, not as a background flood
 - use gold/copper for evidence, certification, and progress moments
 - keep learning-path and knowledge-base views dense but calm
+- make knowledge ingestion read as a command workflow—acquire, review, connect, use—not a decorative upload gallery
 - let the assistant panel feel like part of the workspace, not a chatbot pasted onto the side
 - avoid turning every label into military language
 

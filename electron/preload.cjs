@@ -15,4 +15,8 @@ contextBridge.exposeInMainWorld('chiron', Object.freeze({
   exportExternalWork: (bundle) => ipcRenderer.invoke('external:export', bundle),
   importExternalWork: () => ipcRenderer.invoke('external:import'),
   chooseIntakeFile: () => ipcRenderer.invoke('intake:choose-file'),
+  chooseKnowledgeFile: () => ipcRenderer.invoke('knowledge:choose-file'),
+  finalizeKnowledgeFile: (stagingToken) => ipcRenderer.invoke('knowledge:finalize-file', stagingToken),
+  discardKnowledgeFile: (stagingToken) => ipcRenderer.invoke('knowledge:discard-file', stagingToken),
+  deleteKnowledgeFile: (managedId) => ipcRenderer.invoke('knowledge:delete-file', managedId),
 }))

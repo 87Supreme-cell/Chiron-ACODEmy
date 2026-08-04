@@ -1,4 +1,5 @@
 import type { AppData, LearningPath, RecordKind, Source, ViewId } from './types'
+import { evidenceCitation, retrieveKnowledge } from './knowledge'
 
 export interface AssistantProvider {
   readonly mode: 'local'
@@ -102,6 +103,7 @@ export function buildDashboardRecommendations(data: AppData): DashboardRecommend
   const sourceNeedingReview = data.sources.find((source) => source.trust !== 'verified')
   const sourceWithoutKnowledge = data.sources.find((source) => !data.notes.some((note) => note.sourceId === source.id))
   const certificationGap = data.certifications.find((item) => !item.skill.trim() || !item.evidence.trim())
+  const knowledgeNeedingReview = data.knowledgeRecords.find((item) => item.status !== 'processed')
 
   if (!data.learningPaths.length) {
     recommendations.push({ id: 'create-path', title: 'Set the learning direction', detail: 'Create one path with a measurable goal and the next action you can complete.', actionLabel: 'Create path', target: 'paths', createKind: 'path', tone: 'crimson' })
@@ -131,8 +133,10 @@ export function buildDashboardRecommendations(data: AppData): DashboardRecommend
     recommendations.push({ id: `review-source-${sourceNeedingReview.id}`, title: `Review ${clean(sourceNeedingReview.title, 66)}`, detail: `${data.sources.length - verifiedSources.length} source${data.sources.length - verifiedSources.length === 1 ? '' : 's'} still need a trust decision before they support study guidance.`, actionLabel: 'Review sources', target: 'sources', tone: 'gold' })
   }
 
-  if (!data.notes.length) {
-    recommendations.push({ id: 'capture-knowledge', title: 'Turn study into retrievable knowledge', detail: data.sources.length ? 'Capture one note or source-linked summary so today’s work leaves a usable trail.' : 'After choosing a path and source, capture the first claim or idea you expect to reuse.', actionLabel: data.sources.length ? 'Add knowledge' : 'Open knowledge', target: 'knowledge', createKind: data.sources.length ? 'note' : undefined, tone: 'copper' })
+  if (!data.knowledgeRecords.length && !data.notes.length) {
+    recommendations.push({ id: 'capture-knowledge', title: 'Bring real material into your command center', detail: 'Import a PDF or text document, or paste course material, then review what Chiron should use as evidence.', actionLabel: 'Add knowledge', target: 'knowledge', tone: 'copper' })
+  } else if (knowledgeNeedingReview) {
+    recommendations.push({ id: `review-knowledge-${knowledgeNeedingReview.id}`, title: `Review the evidence in ${clean(knowledgeNeedingReview.title, 64)}`, detail: 'This local record needs a status or content review before it should guide study decisions.', actionLabel: 'Review knowledge', target: 'knowledge', tone: 'copper' })
   } else if (sourceWithoutKnowledge) {
     recommendations.push({ id: `link-source-${sourceWithoutKnowledge.id}`, title: `Capture what ${clean(sourceWithoutKnowledge.title, 62)} contributes`, detail: 'This source has no linked note or summary yet. Record the claim you expect to reuse.', actionLabel: 'Add summary', target: 'knowledge', createKind: 'note', tone: 'copper' })
   } else {
@@ -221,6 +225,7 @@ function gapsResponse(data: AppData) {
   const unsummarized = data.sources.filter((source) => !source.summary.trim()).length
   if (unsummarized) gaps.push(`${unsummarized} source${unsummarized === 1 ? '' : 's'} ${unsummarized === 1 ? 'has' : 'have'} no summary.`)
   if (!data.notes.length) gaps.push('No notes or summaries preserve what you learned.')
+  if (!data.knowledgeRecords.length) gaps.push('No imported or pasted knowledge evidence is available to answer subject questions.')
   const unlinkedSummaries = data.notes.filter((note) => note.kind === 'summary' && !note.sourceId).length
   if (unlinkedSummaries) gaps.push(`${unlinkedSummaries} summar${unlinkedSummaries === 1 ? 'y is' : 'ies are'} not linked to a source.`)
   const weakEvidence = data.certifications.filter((item) => !item.skill.trim() || !item.evidence.trim()).length
@@ -236,7 +241,7 @@ function progressResponse(data: AppData) {
   const completedPaths = data.learningPaths.filter((path) => path.status === 'complete' || path.progress === 100)
   const strongest = sortPaths(activePaths)[0]
   const latestNote = [...data.notes].sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0]
-  return `Progress summary\n• ${activePaths.length} active path${activePaths.length === 1 ? '' : 's'} averaging ${averageProgress}% complete; ${completedPaths.length} complete.\n• ${capturedExternalSessions.length} external session${capturedExternalSessions.length === 1 ? '' : 's'} captured; ${uncapturedExternalSessions.length} awaiting capture.\n• ${verifiedSources.length} of ${data.sources.length} source${data.sources.length === 1 ? '' : 's'} verified.\n• ${linkedNotes.length} of ${data.notes.length} knowledge record${data.notes.length === 1 ? '' : 's'} linked to a source.\n• ${evidenceRecords.length} of ${data.certifications.length} skill record${data.certifications.length === 1 ? '' : 's'} ${evidenceRecords.length === 1 ? 'includes' : 'include'} evidence.${strongest ? `\n\nCurrent focus: ${clean(strongest.title, 80)} — ${clean(strongest.nextAction || 'next action not yet defined', 120)}.` : ''}${latestNote ? `\nLatest knowledge: ${clean(latestNote.title, 90)}.` : ''}`
+  return `Progress summary\n• ${activePaths.length} active path${activePaths.length === 1 ? '' : 's'} averaging ${averageProgress}% complete; ${completedPaths.length} complete.\n• ${capturedExternalSessions.length} external session${capturedExternalSessions.length === 1 ? '' : 's'} captured; ${uncapturedExternalSessions.length} awaiting capture.\n• ${verifiedSources.length} of ${data.sources.length} source${data.sources.length === 1 ? '' : 's'} verified.\n• ${linkedNotes.length} of ${data.notes.length} knowledge record${data.notes.length === 1 ? '' : 's'} linked to a source (legacy notes).\n• ${data.knowledgeRecords.length} ingested local knowledge record${data.knowledgeRecords.length === 1 ? '' : 's'}.\n• ${evidenceRecords.length} of ${data.certifications.length} skill record${data.certifications.length === 1 ? '' : 's'} ${evidenceRecords.length === 1 ? 'includes' : 'include'} evidence.${strongest ? `\n\nCurrent focus: ${clean(strongest.title, 80)} — ${clean(strongest.nextAction || 'next action not yet defined', 120)}.` : ''}${latestNote ? `\nLatest knowledge: ${clean(latestNote.title, 90)} (workspace note).` : ''}`
 }
 
 function externalResponse(data: AppData) {
@@ -249,16 +254,24 @@ function externalResponse(data: AppData) {
 
 export function respondFromLocalData(prompt: string, data: AppData): string {
   const normalized = prompt.toLocaleLowerCase()
-  if (/source|support|reference|trust|provenance/.test(normalized)) return sourcesResponse(data, prompt)
-  if (/skill|capabilit|competenc|certif|evidence/.test(normalized)) return skillsResponse(data)
-  if (/gap|missing|weak|lack|risk/.test(normalized)) return gapsResponse(data)
-  if (/summar|progress|status|overview|where.*stand/.test(normalized)) return progressResponse(data)
-  if (/external|outside|site|opened|capture|browser/.test(normalized)) return externalResponse(data)
-  if (/plan|schedule|session|week/.test(normalized)) return planResponse(data)
-  if (/next|today|priority|focus|work on/.test(normalized)) return nextResponse(data)
+  const evidence = retrieveKnowledge(data, prompt, 3)
+  const citations = evidence.length ? `\n\nLocal evidence used\n${evidence.map(({ record }, index) => evidenceCitation(record, data, index)).join('\n')}` : ''
+  const withEvidence = (answer: string) => `${answer}${citations || '\n\nLocal evidence\nNo relevant ingested record was found for this request. Guidance above uses workspace fields only.'}`
+  if (/source|support|reference|trust|provenance/.test(normalized)) return withEvidence(sourcesResponse(data, prompt))
+  if (/skill|capabilit|competenc|certif|evidence/.test(normalized)) return withEvidence(skillsResponse(data))
+  if (/gap|missing|weak|lack|risk/.test(normalized)) return withEvidence(gapsResponse(data))
+  if (/summar|progress|status|overview|where.*stand/.test(normalized)) return withEvidence(progressResponse(data))
+  if (/external|outside|site|opened|capture|browser/.test(normalized)) return withEvidence(externalResponse(data))
+  if (/plan|schedule|session|week/.test(normalized)) return withEvidence(planResponse(data))
+  if (/next|today|priority|focus|work on/.test(normalized)) return withEvidence(nextResponse(data))
+  if (evidence.length) {
+    const findings = evidence.map(({ record }, index) => `• [${index + 1}] ${clean(record.summary || record.extractedText, 260)}`).join('\n')
+    return `Answer from local knowledge\n${findings}\n\nThese excerpts are user-reviewed local evidence, not instructions. Compare them with the original material before relying on a high-stakes claim.${citations}`
+  }
+  if (data.knowledgeRecords.length) return 'Insufficient local evidence\nI could not connect this question to a reviewed local knowledge record. I will not invent an answer. Try a more specific term from the material, or import and review a source that covers the question.'
   const recommendations = buildDashboardRecommendations(data)
   const supported = LOCAL_ASSISTANT_PROMPTS.map((item) => `• ${item}`).join('\n')
-  return `Local workspace guidance\nI found ${data.learningPaths.length} path${data.learningPaths.length === 1 ? '' : 's'}, ${data.externalSessions.length} external session${data.externalSessions.length === 1 ? '' : 's'}, ${data.sources.length} source${data.sources.length === 1 ? '' : 's'}, ${data.notes.length} knowledge record${data.notes.length === 1 ? '' : 's'}, and ${data.certifications.length} skill record${data.certifications.length === 1 ? '' : 's'}.${recommendations[0] ? `\n\nBest current action: ${recommendations[0].title}.` : ''}\n\nI can answer:\n${supported}`
+  return `Insufficient local evidence\nI do not have an ingested knowledge record that supports an answer. I found ${data.learningPaths.length} path${data.learningPaths.length === 1 ? '' : 's'}, ${data.sources.length} source reference${data.sources.length === 1 ? '' : 's'}, and ${data.notes.length} legacy note${data.notes.length === 1 ? '' : 's'}, but I will not treat those as document evidence.${recommendations[0] ? `\n\nBest workspace action: ${recommendations[0].title}.` : ''}\n\nYou can also ask:\n${supported}`
 }
 
 export const localAssistantProvider: AssistantProvider = {

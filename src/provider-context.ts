@@ -1,4 +1,5 @@
 import type { AppData, ProviderContext, ProviderContextRecord } from './types'
+import { retrieveKnowledge } from './knowledge'
 
 const STOP_WORDS = new Set(['about', 'and', 'are', 'build', 'current', 'for', 'from', 'have', 'how', 'into', 'learning', 'make', 'next', 'plan', 'should', 'study', 'that', 'the', 'this', 'what', 'with', 'work', 'your'])
 
@@ -22,12 +23,12 @@ const ranked = <T>(items: T[], query: string[], text: (item: T) => string) => [.
 
 function budgets(prompt: string) {
   const value = prompt.toLocaleLowerCase()
-  if (/source|support|reference|trust|provenance/.test(value)) return { paths: 1, sources: 3, notes: 2, certifications: 0, externalSessions: 2 }
-  if (/skill|capabilit|competenc|certif|evidence/.test(value)) return { paths: 1, sources: 1, notes: 2, certifications: 3, externalSessions: 2 }
-  if (/summar|progress|status|overview|where.*stand/.test(value)) return { paths: 3, sources: 2, notes: 2, certifications: 2, externalSessions: 2 }
-  if (/external|outside|site|opened|capture/.test(value)) return { paths: 2, sources: 1, notes: 1, certifications: 1, externalSessions: 3 }
-  if (/next|today|priority|focus|plan|schedule|session|week/.test(value)) return { paths: 2, sources: 1, notes: 1, certifications: 1, externalSessions: 2 }
-  return { paths: 2, sources: 2, notes: 2, certifications: 2, externalSessions: 2 }
+  if (/source|support|reference|trust|provenance/.test(value)) return { paths: 1, sources: 3, notes: 1, knowledgeRecords: 3, certifications: 0, externalSessions: 1 }
+  if (/skill|capabilit|competenc|certif|evidence/.test(value)) return { paths: 1, sources: 1, notes: 1, knowledgeRecords: 3, certifications: 3, externalSessions: 1 }
+  if (/summar|progress|status|overview|where.*stand/.test(value)) return { paths: 3, sources: 2, notes: 1, knowledgeRecords: 2, certifications: 2, externalSessions: 2 }
+  if (/external|outside|site|opened|capture/.test(value)) return { paths: 2, sources: 1, notes: 1, knowledgeRecords: 1, certifications: 1, externalSessions: 3 }
+  if (/next|today|priority|focus|plan|schedule|session|week/.test(value)) return { paths: 2, sources: 1, notes: 1, knowledgeRecords: 2, certifications: 1, externalSessions: 2 }
+  return { paths: 2, sources: 1, notes: 1, knowledgeRecords: 3, certifications: 2, externalSessions: 1 }
 }
 
 export function buildProviderContext(prompt: string, data: AppData): ProviderContext {
@@ -52,6 +53,7 @@ export function buildProviderContext(prompt: string, data: AppData): ProviderCon
     .filter((entry, index) => entry.score > 0 || index === 0)
     .slice(0, limits.certifications)
     .map((entry) => entry.item)
+  const selectedKnowledge = retrieveKnowledge(data, prompt, limits.knowledgeRecords).map((entry) => entry.record)
   const capturedSessions = data.externalSessions.filter((session) => session.status === 'captured')
   const externalSummaryIntent = /external|outside|site|opened|capture|summar|progress|status|overview|skill|evidence/i.test(prompt)
   const selectedExternalSessions = ranked(capturedSessions, query, (session) => `${session.siteName} ${session.notes} ${session.summary} ${session.skillsPracticed.join(' ')} ${session.nextAction}`)
@@ -77,6 +79,12 @@ export function buildProviderContext(prompt: string, data: AppData): ProviderCon
       title: clean(note.title, 160),
       provenance: note.sourceId ? `Local ${note.kind}; linked source: ${clean(data.sources.find((source) => source.id === note.sourceId)?.title || 'Removed source', 160)}` : `User-authored local ${note.kind}; no source linked`,
       content: clean(`${note.body} Tags: ${note.tags.join(', ') || 'None'}.`, 700),
+    })),
+    ...selectedKnowledge.map((record) => ({
+      type: 'knowledge' as const,
+      title: clean(record.title, 160),
+      provenance: clean(`Reviewed local ${record.sourceType}; status: ${record.status}; added ${record.addedAt.slice(0, 10)}`, 240),
+      content: clean(`${record.summary || record.extractedText} Skills: ${record.skills.join(', ') || 'None named'}.`, 1_200),
     })),
     ...selectedCertifications.map((item) => ({
       type: 'skill_evidence' as const,
@@ -104,6 +112,7 @@ export function buildProviderContext(prompt: string, data: AppData): ProviderCon
       learningPaths: Math.max(0, data.learningPaths.length - pathSeed.length),
       sources: Math.max(0, data.sources.length - selectedSources.length),
       notes: Math.max(0, data.notes.length - selectedNotes.length),
+      knowledgeRecords: Math.max(0, data.knowledgeRecords.length - selectedKnowledge.length),
       certifications: Math.max(0, data.certifications.length - selectedCertifications.length),
       externalSessions: Math.max(0, capturedSessions.length - selectedExternalSessions.length),
     },

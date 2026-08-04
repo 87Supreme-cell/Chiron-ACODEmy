@@ -291,7 +291,7 @@ export function materializeWorkspaceIntake({ current, profile, records, mode, ti
   }
   return {
     ...base,
-    version: 3,
+    version: 4,
     workspaceMode: mode === 'merge' ? current.workspaceMode : 'personal',
     onboardingCompleted: true,
     walkthroughDismissed: false,

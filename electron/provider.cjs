@@ -62,7 +62,7 @@ function validateContext(context) {
     records: context.records.map(cleanContextRecord),
     omittedCounts: {},
   }
-  for (const key of ['learningPaths', 'sources', 'notes', 'certifications', 'externalSessions']) {
+  for (const key of ['learningPaths', 'sources', 'notes', 'knowledgeRecords', 'certifications', 'externalSessions']) {
     const value = context.omittedCounts?.[key]
     cleaned.omittedCounts[key] = Number.isInteger(value) && value >= 0 ? Math.min(value, 1000) : 0
   }

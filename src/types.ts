@@ -6,6 +6,22 @@ export interface Profile { id: string; name: string; focus: string; createdAt: s
 export interface LearningPath { id: string; title: string; goal: string; status: 'active' | 'paused' | 'complete'; progress: number; nextAction: string; targetDate: string; createdAt: string }
 export interface Source { id: string; title: string; sourceType: 'website' | 'document'; location: string; trust: 'verified' | 'review' | 'unverified'; summary: string; createdAt: string }
 export interface Note { id: string; title: string; kind: 'note' | 'summary'; body: string; tags: string[]; sourceId: string; createdAt: string }
+export type KnowledgeSourceType = 'pdf' | 'text' | 'markdown' | 'pasted-note' | 'pasted-course' | 'pasted-website' | 'certificate-image'
+export type KnowledgeStatus = 'processed' | 'needs-review' | 'unsupported'
+export interface ManagedKnowledgeFile { managedId: string; name: string; extension: string; sizeBytes: number; mimeType: string }
+export interface KnowledgeRecord {
+  id: string
+  title: string
+  sourceType: KnowledgeSourceType
+  originalFile: ManagedKnowledgeFile | null
+  extractedText: string
+  summary: string
+  learningPathId: string
+  certificationId: string
+  skills: string[]
+  addedAt: string
+  status: KnowledgeStatus
+}
 export interface Certification { id: string; title: string; issuer: string; status: 'planned' | 'in-progress' | 'earned'; skill: string; evidence: string; earnedDate: string; createdAt: string }
 export interface ExternalFileReference { name: string; path: string; size: number }
 export interface ExternalSite {
@@ -57,6 +73,7 @@ export interface AppData {
   learningPaths: LearningPath[]
   sources: Source[]
   notes: Note[]
+  knowledgeRecords: KnowledgeRecord[]
   certifications: Certification[]
   externalSites: ExternalSite[]
   externalSessions: ExternalSession[]
@@ -111,6 +128,25 @@ export interface IntakeFileResult {
   errorCode?: string
 }
 
+export interface KnowledgeFileCandidate {
+  stagingToken: string
+  name: string
+  extension: string
+  sizeBytes: number
+  mimeType: string
+  sourceType: 'pdf' | 'text' | 'markdown' | 'certificate-image'
+  extractedText: string
+  pageCount: number
+  status: KnowledgeStatus
+}
+export interface KnowledgeFileResult {
+  ok: boolean
+  candidate?: KnowledgeFileCandidate
+  managedId?: string
+  message?: string
+  errorCode?: string
+}
+
 export interface WorkspaceResetResult {
   ok: boolean
   data?: AppData
@@ -141,6 +177,7 @@ export interface ProviderContext {
     learningPaths: number
     sources: number
     notes: number
+    knowledgeRecords: number
     certifications: number
     externalSessions: number
   }

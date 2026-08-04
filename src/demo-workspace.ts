@@ -27,6 +27,7 @@ export function createDemoWorkspace(current: AppData, timestamp = new Date()): A
       { id: 'demo-note-access', title: 'Keyboard walkthrough findings', kind: 'note', body: 'The fastest useful route is mission → external capture → evidence → assistant. Every step needs a visible focus state and a direct destination.', tags: ['accessibility', 'onboarding'], sourceId: 'demo-source-wcag', createdAt: isoDaysAgo(timestamp, 1) },
       { id: 'demo-note-retrieval', title: 'Grounded response pattern', kind: 'summary', body: 'A useful local answer names the current path, cites saved evidence, identifies a gap, and ends with one concrete next action.', tags: ['assistant', 'reasoning'], sourceId: 'demo-source-notes', createdAt: isoDaysAgo(timestamp, 3) },
     ],
+    knowledgeRecords: [],
     certifications: [
       { id: 'demo-cert-security', title: 'AI Security Foundations', issuer: 'Synthetic learning record', status: 'in-progress', skill: 'Threat modeling for AI-assisted products', evidence: 'Drafted a prompt-injection boundary and mapped provider failure modes to deterministic fallback behavior.', earnedDate: '', createdAt: isoDaysAgo(timestamp, 12) },
       { id: 'demo-cert-access', title: 'Accessible Interface Practice', issuer: 'Synthetic skill evidence', status: 'earned', skill: 'Keyboard-first React UI', evidence: 'Completed a keyboard and responsive review of the learning workspace onboarding flow.', earnedDate: isoDaysAgo(timestamp, 1).slice(0, 10), createdAt: isoDaysAgo(timestamp, 20) },
@@ -66,6 +67,7 @@ export function clearDemoWorkspace(current: AppData): AppData {
     learningPaths: keepReal(current.learningPaths),
     sources: keepReal(current.sources),
     notes: keepReal(current.notes),
+    knowledgeRecords: keepReal(current.knowledgeRecords),
     certifications: keepReal(current.certifications),
     externalSites: keepReal(current.externalSites),
     externalSessions: keepReal(current.externalSessions),
@@ -80,5 +82,5 @@ export function clearDemoWorkspace(current: AppData): AppData {
 }
 
 export function hasWorkspaceRecords(data: AppData) {
-  return Boolean(data.profile || data.learningPaths.length || data.sources.length || data.notes.length || data.certifications.length || data.externalSites.length || data.externalSessions.length || data.assistantMessages.length)
+  return Boolean(data.profile || data.learningPaths.length || data.sources.length || data.notes.length || data.knowledgeRecords.length || data.certifications.length || data.externalSites.length || data.externalSessions.length || data.assistantMessages.length)
 }

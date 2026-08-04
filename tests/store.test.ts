@@ -18,7 +18,7 @@ describe('local JSON store', () => {
     directories.push(directory)
     const value = createJsonStore(path.join(directory, 'workspace.json')).load()
     expect(value).toEqual(expect.objectContaining({
-      version: 3,
+      version: 4,
       workspaceMode: 'personal',
       onboardingCompleted: false,
       walkthroughDismissed: false,
@@ -26,6 +26,7 @@ describe('local JSON store', () => {
       learningPaths: [],
       sources: [],
       notes: [],
+      knowledgeRecords: [],
       certifications: [],
       externalSites: [],
       externalSessions: [],
@@ -65,7 +66,7 @@ describe('local JSON store', () => {
     data.onboardingCompleted = true
     store.save(data)
     const reset = store.reset()
-    expect(reset).toEqual(expect.objectContaining({ version: 3, profile: null, workspaceMode: 'personal', onboardingCompleted: false }))
+    expect(reset).toEqual(expect.objectContaining({ version: 4, profile: null, workspaceMode: 'personal', onboardingCompleted: false, knowledgeRecords: [] }))
     expect(store.load().profile).toBeNull()
   })
 
@@ -85,10 +86,22 @@ describe('local JSON store', () => {
 
   it('migrates a version-2 profile to completed personal onboarding', () => {
     const normalized = normalizeData({ version: 2, profile: { id: 'p1', name: 'Legacy Student', focus: 'Security', createdAt: 'today' } })
-    expect(normalized.version).toBe(3)
+    expect(normalized.version).toBe(4)
     expect(normalized.workspaceMode).toBe('personal')
     expect(normalized.onboardingCompleted).toBe(true)
     expect(normalized.walkthroughDismissed).toBe(false)
+  })
+
+  it('normalizes schema-v4 knowledge records without retaining source paths or unknown fields', () => {
+    const normalized = normalizeData({
+      version: 4,
+      knowledgeRecords: [{
+        id: 'k1', title: 'Local PDF', sourceType: 'pdf', extractedText: 'Reviewed text', summary: 'Summary', learningPathId: 'p1', certificationId: '', skills: ['Security'], addedAt: '2026-08-03', status: 'processed', sourcePath: '/private/original.pdf',
+        originalFile: { managedId: '11111111-1111-4111-8111-111111111111.pdf', name: 'course.pdf', extension: 'pdf', sizeBytes: 3000, mimeType: 'application/pdf', absolutePath: '/private/managed.pdf' },
+      }],
+    })
+    expect(normalized.knowledgeRecords[0]).toEqual(expect.objectContaining({ id: 'k1', title: 'Local PDF', originalFile: expect.objectContaining({ name: 'course.pdf' }) }))
+    expect(JSON.stringify(normalized)).not.toContain('/private/')
   })
 
   it('persists strict external records while excluding credential-shaped fields', () => {

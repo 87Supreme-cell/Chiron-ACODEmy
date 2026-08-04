@@ -29,7 +29,7 @@ Primary MVP views:
 - Home: today view, active paths, progress, next actions
 - Learning Paths: paths, goals, milestones, status
 - Sources: websites and documents added to the knowledge base
-- Knowledge Base: summaries, notes, tags, and source references
+- Knowledge Base: locally ingested documents and certification evidence, pasted learning material, operator review, search, links, and legacy notes
 - Certifications: certification records and skill evidence
 - Assistant: embedded chat with project-aware context
 - Settings: local profile, storage, provider readiness, and safety controls
@@ -79,7 +79,7 @@ The MVP should include:
 - loading/error states for future AI and crawler operations
 - persisted local state
 - clear distinction between source material, AI-generated summaries, and operator notes
-- source/certification evidence visible to the assistant context model
+- reviewed source/certification evidence visible to the assistant with named local citations and an explicit insufficient-evidence state
 
 ## 6. Assistant Experience
 

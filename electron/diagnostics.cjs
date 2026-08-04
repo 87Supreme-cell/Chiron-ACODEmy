@@ -2,6 +2,7 @@ const COUNT_FIELDS = Object.freeze([
   ['learning paths', 'learningPaths'],
   ['sources', 'sources'],
   ['knowledge records', 'notes'],
+  ['ingested knowledge records', 'knowledgeRecords'],
   ['certifications', 'certifications'],
   ['external sites', 'externalSites'],
   ['external sessions', 'externalSessions'],

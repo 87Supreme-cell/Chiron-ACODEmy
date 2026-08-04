@@ -87,7 +87,7 @@ test('core records and assistant persist across an Electron restart', async () =
   await expect(page.getByText('Electron Security Checklist')).toBeVisible()
 
   await page.getByRole('button', { name: 'Knowledge base' }).click()
-  await page.getByRole('button', { name: 'Add new' }).click()
+  await page.getByRole('button', { name: 'Workspace note' }).click()
   await page.getByLabel('Title').fill('Renderer boundary notes')
   await page.getByLabel('Content').fill('Context isolation keeps privileged APIs out of the renderer.')
   await page.getByLabel('Tags').fill('electron, security')

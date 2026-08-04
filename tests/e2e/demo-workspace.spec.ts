@@ -85,6 +85,6 @@ test('demo onboarding, persistence, clear, and reset stay local and explicit', a
   await resetDialog.getByRole('button', { name: 'Reset workspace' }).click()
   await expect(page.getByRole('heading', { name: 'Turn learning into evidence you can use.' })).toBeVisible()
   const reset = JSON.parse(fs.readFileSync(workspacePath, 'utf8'))
-  expect(reset).toEqual(expect.objectContaining({ version: 3, profile: null, onboardingCompleted: false, workspaceMode: 'personal' }))
+  expect(reset).toEqual(expect.objectContaining({ version: 4, profile: null, onboardingCompleted: false, workspaceMode: 'personal' }))
   await app.close()
 })

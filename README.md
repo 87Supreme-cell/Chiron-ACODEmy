@@ -9,9 +9,11 @@ The current MVP includes:
 - local profile and workspace-entry shell
 - guided real-workspace intake with bulk paste, editable review, duplicate detection, and explicit keep/merge/replace choices
 - bounded local Markdown, TXT, JSON, and CSV intake with no required network or AI parsing
+- local knowledge ingestion for PDF, TXT, Markdown, pasted course/web content, and certification images with review-before-save
+- private app-controlled copies of approved imported files, searchable metadata, path/certification/skill links, and explicit deletion
 - create, edit, view, and delete flows for learning paths, sources, knowledge records, and certifications
 - atomic JSON persistence under Electron's per-user application-data directory
-- local context-aware assistant for next work, study planning, skills, sources, gaps, and progress
+- local context-aware assistant for next work, study planning, skills, sources, gaps, progress, and evidence-cited answers from ingested records
 - optional OpenAI-compatible live assistant with explicit opt-in, first-request context review, and deterministic fallback
 - external learning-site directory, OS-browser punch-out, return queue, and structured result capture
 - captured sessions materialize into path progress, sources, knowledge, skill evidence, and assistant guidance
@@ -56,7 +58,7 @@ npm run test:e2e
 npm audit --audit-level=moderate
 ```
 
-The Electron workflow tests cover core records, real-workspace intake and persistence, demo replacement/merge/keep behavior, all local assistant actions, provider consent/fallback behavior without a real key, and the external learning punch-out/return workflow.
+The Electron workflow tests cover core records, real-workspace intake and persistence, managed knowledge-file ingestion and deletion, pasted-content review, evidence-cited assistant answers, demo replacement/merge/keep behavior, provider consent/fallback behavior without a real key, and the external learning punch-out/return workflow.
 
 ## macOS Installer
 
@@ -87,6 +89,8 @@ External Work stores directory records and session logs, never third-party passw
 
 Workspace intake parses guided entries, pasted lists, and supported UTF-8 Markdown/TXT/JSON/CSV files entirely on the device. A review screen shows and permits edits to every staged record before save. Credential-free HTTPS validation, duplicate checks, strict structured-field allowlists, file size/type checks, and recognizable-secret rejection run before persistence. Do not paste passwords, cookies, tokens, private keys, or API keys; heuristic detection cannot prove that arbitrary prose contains no secret. Imported text remains untrusted data and can enter a live-provider request only through the existing bounded context preview and explicit approval.
 
+Knowledge Base ingestion is a separate evidence workflow. Electron accepts only regular, non-symlink PDF, TXT, Markdown, PNG, JPEG, or WebP files up to 12 MB. Text and bounded PDF page content are extracted locally; certificate images retain metadata and require operator-authored evidence because OCR is not enabled. A staged file is copied into Chiron's owner-only `knowledge-files` directory under a generated name only after the review screen is approved. Workspace JSON stores the display name and opaque managed ID, never the source file's absolute path. Deleting the record deletes the managed copy; full reset clears all managed knowledge files. Recognizable secret-shaped content is blocked from new saves and excluded from assistant/provider retrieval. Provider mode receives only bounded excerpts visible in the explicit context preview, never file bytes, managed IDs, or filenames.
+
 ## Codex Start Prompt
 
 ```text
@@ -95,4 +99,4 @@ Read AGENTS.md, docs/OPERATING_CHARTER.md, docs/DESIGN_DIRECTION.md, docs/SYMBRO
 
 ## Governance
 
-This repo is governed by work orders and change orders. Implemented scope is recorded in `docs/work-orders/WO-0001.md` through `docs/work-orders/WO-0009.md`.
+This repo is governed by work orders and change orders. Implemented scope is recorded in `docs/work-orders/WO-0001.md` through `docs/work-orders/WO-0011.md`.
