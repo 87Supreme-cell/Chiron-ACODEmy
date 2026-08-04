@@ -1,9 +1,10 @@
 # WO-0011 Completion Report
 
 **Work Order:** `WO-0011 — Local Knowledge Base Ingestion`
-**Status:** Complete in the working tree; not committed or pushed
+**Status:** Complete; committed and pushed to private `origin/main`
 **Branch:** `main`
 **Starting HEAD:** `8ad08a69ea04c64189fec32b238b739df64d9312`
+**Implementation commit:** `fcddc18a1e24c2d4b4a4eb63310c60ecca43a63b`
 **Execution date:** `2026-08-03`
 
 ## Outcome
@@ -12,7 +13,7 @@ WO-0011 converts Chiron's Knowledge Base from a note tracker into a local eviden
 
 The deterministic assistant now retrieves prompt-relevant reviewed records, names the local evidence it used, and returns `Insufficient local evidence` when no reviewed record supports the question. Bounded excerpts can enter the existing live-provider context only after the established explicit context-review step. File bytes, source paths, managed IDs, and filenames are excluded.
 
-No DMG, release tag, GitHub release, installed-app replacement, commit, or push was created.
+No DMG, release tag, GitHub release, or installed-app replacement was created. The approved implementation commit was pushed directly to private `origin/main`.
 
 ## Delivered Scope
 
@@ -113,12 +114,12 @@ The first packaged Playwright launch attempted inside the restricted GUI sandbox
 - Secret detection is heuristic. The UI warns operators not to import credentials, and suspicious records are excluded from retrieval, but no heuristic can prove arbitrary documents contain no secret.
 - The temporary package check is not a new release. `v0.1.0-internal.3` and `/Applications/Chiron-ACODEmy.app` were not changed.
 
-## GitHub Readiness
+## GitHub Publication
 
-The scoped working tree is ready for an intentional commit after operator approval. Suggested commit subject:
+The operator approved commit and push after reviewing the completed working tree. The scoped implementation was committed as:
 
 ```text
-feat: add local knowledge base ingestion
+fcddc18a1e24c2d4b4a4eb63310c60ecca43a63b feat: add local knowledge base ingestion
 ```
 
-Before any push, re-check the staged file list and exclude the pre-existing untracked `.Codex/` and `.claude/` directories. No commit, push, tag, or publication has been performed.
+`origin/main` was read back at the same commit after push. The pre-existing untracked `.Codex/` and `.claude/` directories were excluded. No tag or release publication was performed.
