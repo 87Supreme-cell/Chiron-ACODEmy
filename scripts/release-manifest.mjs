@@ -12,7 +12,7 @@ const releaseTag = packageJson.chironRelease?.tag
 const artifactName = `Chiron-ACODEmy-${version}-${architecture}.dmg`
 const artifactPath = path.join(root, 'release', artifactName)
 const appPath = path.join(root, 'release', `mac-${architecture}`, 'Chiron-ACODEmy.app')
-const manifestPath = path.join(root, 'outputs', 'WO-0010_RELEASE_MANIFEST.md')
+const manifestPath = path.join(root, 'docs', 'archive', 'ai-build-process', 'outputs', 'WO-0010_RELEASE_MANIFEST.md')
 const checksumPath = path.join(root, 'release', 'SHA256SUMS.txt')
 const guidePath = path.join(root, 'docs', 'INTERNAL_RELEASE_GUIDE.md')
 
