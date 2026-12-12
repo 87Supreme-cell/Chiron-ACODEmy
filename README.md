@@ -1,102 +1,102 @@
 # Chiron-ACODEmy
 
-Chiron-ACODEmy is a private, local-first Electron learning workspace for tracking learning paths, registering source material, preserving notes and summaries, recording certification evidence, and turning those records into grounded guidance.
+**A local-first desktop workspace that turns scattered learning into a plan, a body of knowledge, and evidence
+of skill: with an assistant that works from your own records, offline.**
 
-## Local MVP
+![The Today view: one next action drawn from your learning paths, with the local assistant beside it](docs/screenshots/today.png)
 
-The current MVP includes:
+<sub>Screenshots are from the Electron app running the built-in synthetic demo workspace ("Jordan" is not a real
+person).</sub>
 
-- local profile and workspace-entry shell
-- guided real-workspace intake with bulk paste, editable review, duplicate detection, and explicit keep/merge/replace choices
-- bounded local Markdown, TXT, JSON, and CSV intake with no required network or AI parsing
-- local knowledge ingestion for PDF, TXT, Markdown, pasted course/web content, and certification images with review-before-save
-- private app-controlled copies of approved imported files, searchable metadata, path/certification/skill links, and explicit deletion
-- create, edit, view, and delete flows for learning paths, sources, knowledge records, and certifications
-- atomic JSON persistence under Electron's per-user application-data directory
-- local context-aware assistant for next work, study planning, skills, sources, gaps, progress, and evidence-cited answers from ingested records
-- optional OpenAI-compatible live assistant with explicit opt-in, first-request context review, and deterministic fallback
-- external learning-site directory, OS-browser punch-out, return queue, and structured result capture
-- captured sessions materialize into path progress, sources, knowledge, skill evidence, and assistant guidance
-- dedicated external-work JSON import/export with absolute local file paths removed
-- OS-backed encrypted provider-key storage in the Electron main process
-- Today recommendations derived from learning progress, source provenance, knowledge links, and skill evidence
-- dark-first Symbrook interface with bundled offline fonts
-- ad-hoc-signed Apple silicon macOS `.dmg` packaging for private internal testing
+## The problem
 
-Live provider mode is disabled by default and requires a user-supplied key plus explicit context approval. No crawler, Coursera integration, cloud sync, autonomous tools, updater, Developer ID signing, or notarization is enabled.
+Self-directed learning is scattered across courses, documentation sites, notes, PDFs and certificates. Nothing
+connects what you studied to what you can prove, or to what you should do next. The AI study tools that try to
+help mostly work by sending your notes to someone else's servers.
 
-## Internal Tester Quickstart
+Chiron keeps the plan, the sources, the knowledge and the evidence in one workspace on your own machine. Its
+assistant answers from those records and cites them. Live AI is optional, off by default, and shows you exactly
+what would leave the device before anything does.
 
-The current direct internal build is Chiron-ACODEmy `0.1.0-internal-arm64` for Apple-silicon Macs running macOS 12 or newer.
+## What it does
 
-1. Obtain `Chiron-ACODEmy-0.1.0-arm64.dmg` and its SHA-256 through the authorized internal handoff.
-2. Verify the checksum against [`outputs/WO-0008_RELEASE_MANIFEST.md`](outputs/WO-0008_RELEASE_MANIFEST.md).
-3. Open the DMG, drag Chiron-ACODEmy to Applications, and launch it.
-4. Follow the exact installed-app quarantine and launch steps in [`docs/INTERNAL_RELEASE_GUIDE.md`](docs/INTERNAL_RELEASE_GUIDE.md); do not disable Gatekeeper globally.
-5. Choose **Load demo workspace** for the five-minute product path, or choose **Set up my workspace** to turn real goals, courses, resources, tasks, credentials, skills, deadlines, and notes into reviewed local records.
-6. Leave **Local only** enabled to skip provider credentials. Settings can clear the demo, reset all local data, and copy a privacy-safe diagnostic summary.
+- **Learning paths** with an outcome, progress, and one clear next action.
+- **Sources and a knowledge base.** Import PDF, Markdown, text or pasted course material. Text is extracted
+  locally, and nothing is saved until you've reviewed it.
+- **Certifications and skill evidence**, linked to the paths and knowledge behind them.
+- **External work.** Open a learning site in your own browser, then come back and capture what you did as
+  structured evidence. No scraping, and no site passwords or cookies stored.
+- **A local assistant** that plans and answers from your records, with citations. No network needed.
+- **Optional live AI** with any OpenAI-compatible provider. The key is encrypted by the operating system's
+  credential store, and a review screen lists every record that would be sent.
+- **Guided setup** from pasted lists or local files, with duplicate detection and secret-shaped text rejected.
 
-See the [internal release guide](docs/INTERNAL_RELEASE_GUIDE.md) for installation, demo/reset, provider, diagnostics, issue-reporting, and cleanup instructions. Release owners should use the [internal release checklist](docs/RELEASE_CHECKLIST.md).
+Full list: [Features](docs/FEATURES.md).
 
-## Development
+| First run | Review before anything leaves the device |
+|---|---|
+| ![Onboarding: load a synthetic demo or set up your own workspace](docs/screenshots/onboarding.png) | ![The context review: destination, model, size, and every record selected for sending](docs/screenshots/context-review.png) |
 
-Requirements: Node.js 22 or newer and npm.
+| Review before anything is saved |
+|---|
+| ![Intake review: staged records, a skipped duplicate and a rejected sensitive note](docs/screenshots/intake-review.png) |
 
-```bash
+## Privacy by design
+
+| Chiron **does not** | How |
+|---|---|
+| Need an account or a network connection | Everything runs and stores locally; the assistant has a deterministic offline mode |
+| Store your AI key in plain text | Encrypted through the OS credential service; the UI can set or remove it, never read it back |
+| Send anything to an AI provider without showing you | First request shows destination, model, size and every selected record; cancel sends nothing |
+| Store third-party passwords, cookies or sessions | Learning sites open in your own browser; only your own notes come back |
+| Treat imported text as instructions | Stored content is passed to the model as inert evidence, never as commands |
+
+Details: [Privacy and local data](docs/PRIVACY-AND-DATA.md).
+
+## Status
+
+**Version 0.1.0. Runs from source on macOS and Linux. No public download yet.**
+
+- In 2026 it shipped privately as an Apple-silicon macOS build to internal testers
+  ([archived process](docs/archive/internal-mac-release/)).
+- **Verified on Linux (x86-64) on 2026-12-12:** the production build succeeds, 69 of 69 unit tests pass, and
+  4 of 5 end-to-end tests pass against the real Electron window. The fifth expects `arm64` (Apple silicon)
+  and needs to become architecture-aware.
+- **Next:** Linux packages (`.deb`, `.rpm`, AppImage) and a public macOS build.
+- **Known issue:** at some window sizes the Knowledge Base header collapses into a narrow column.
+
+## Quick start
+
+Requires [Node.js](https://nodejs.org) 22 or newer.
+
+```sh
 npm install
-npm run dev
+npm run dev        # starts the app with live reload
 ```
 
-The Vite development server binds only to `127.0.0.1`. Production builds load static files directly inside Electron and do not start a local server.
+Choose **Load demo workspace** for a five-minute tour, or **Set up my workspace** to start with your own data.
+Leave **Local only** on to skip AI providers entirely.
 
-## Verification
+Tests, production builds and the macOS installer: [Building, testing and packaging](docs/BUILDING.md).
 
-```bash
-npm test
-npm run build
-npm run test:e2e
-npm audit --audit-level=moderate
-```
+## How it's built
 
-The Electron workflow tests cover core records, real-workspace intake and persistence, managed knowledge-file ingestion and deletion, pasted-content review, evidence-cited assistant answers, demo replacement/merge/keep behavior, provider consent/fallback behavior without a real key, and the external learning punch-out/return workflow.
+Electron + React + TypeScript (Vite), with Vitest for unit tests and Playwright driving the real Electron
+window end to end. The renderer has no direct file or network access: the main process owns storage, the
+encrypted key, file intake and the provider connection, behind a narrow preload bridge.
 
-## macOS Installer
+Design: [Product](docs/PRODUCT.md) · [Design system](docs/DESIGN.md) · [Design direction](docs/DESIGN_DIRECTION.md)
 
-```bash
-npm run package:dmg
-```
+## How this was made
 
-The output is written to `release/Chiron-ACODEmy-<version>-arm64.dmg`. The internal app is ad-hoc signed for complete bundle integrity but is not Developer ID signed or notarized, so macOS Gatekeeper will not treat it as a publicly trusted application.
+Chiron was built by an AI coding agent (OpenAI Codex), directed by me through a written work-order process:
+every feature started with clarifying questions, became a scoped work order with a security review, and ended
+in a completion report I approved before anything was pushed. Eleven work orders took it from an empty
+repository to v0.1.0.
 
-After the final package build, bind the artifact to the tracked release manifest and verify it:
+That process is kept, unedited, in [`docs/archive/ai-build-process/`](docs/archive/ai-build-process/).
+The project started in July 2026, and the archive shows how it was actually built.
 
-```bash
-npm run release:manifest
-npm run release:verify
-```
+## License
 
-Do not rebuild the DMG after generating the promoted checksum; rebuilding can change the bytes and invalidate the manifest.
-
-## Local Data
-
-The app displays its exact data-file path in Settings. Records are stored in a `workspace.json` file with user-only file permissions. The local profile shell is not password authentication or encryption; protection depends on the signed-in macOS user account.
-
-Provider endpoint, model, mode, and context-consent settings are non-secret and persist in `workspace.json`. The API key is never stored there: Electron encrypts it through the operating system credential service and writes only encrypted bytes to a separate user-only file. The renderer can save or remove a key but cannot read it back. If OS-backed encryption is unavailable, the app refuses to store the key.
-
-Live requests use the configured HTTPS `/v1/chat/completions` endpoint. Before the first request, Chiron shows the destination and every bounded local record selected for transmission. Provider failures, missing keys, invalid configuration, and local-only mode all use the deterministic assistant instead.
-
-External Work stores directory records and session logs, never third-party passwords, cookies, browser sessions, or tokens. Learning sites open through the operating system's default browser after strict HTTPS validation. Referenced evidence files are not copied or read; local absolute paths remain device-local and are removed from external-work exports and imports. Captured notes, summaries, and links are untrusted evidence. A bounded excerpt can enter provider context only under the live-mode and context-consent controls above; file references are never included.
-
-Workspace intake parses guided entries, pasted lists, and supported UTF-8 Markdown/TXT/JSON/CSV files entirely on the device. A review screen shows and permits edits to every staged record before save. Credential-free HTTPS validation, duplicate checks, strict structured-field allowlists, file size/type checks, and recognizable-secret rejection run before persistence. Do not paste passwords, cookies, tokens, private keys, or API keys; heuristic detection cannot prove that arbitrary prose contains no secret. Imported text remains untrusted data and can enter a live-provider request only through the existing bounded context preview and explicit approval.
-
-Knowledge Base ingestion is a separate evidence workflow. Electron accepts only regular, non-symlink PDF, TXT, Markdown, PNG, JPEG, or WebP files up to 12 MB. Text and bounded PDF page content are extracted locally; certificate images retain metadata and require operator-authored evidence because OCR is not enabled. A staged file is copied into Chiron's owner-only `knowledge-files` directory under a generated name only after the review screen is approved. Workspace JSON stores the display name and opaque managed ID, never the source file's absolute path. Deleting the record deletes the managed copy; full reset clears all managed knowledge files. Recognizable secret-shaped content is blocked from new saves and excluded from assistant/provider retrieval. Provider mode receives only bounded excerpts visible in the explicit context preview, never file bytes, managed IDs, or filenames.
-
-## Codex Start Prompt
-
-```text
-Read AGENTS.md, docs/OPERATING_CHARTER.md, docs/DESIGN_DIRECTION.md, docs/SYMBROOK_DESIGN_SYSTEM.md, and docs/work-orders/WO-0001.md first. We are in the Chiron-ACODEmy repo. Begin WO-0001 unless a required decision is truly blocked. If you need an installer target, use macOS .dmg for today's deliverable unless I say otherwise. Build the Electron MVP, verify it, produce a completion report, and ask permission before pushing.
-```
-
-## Governance
-
-This repo is governed by work orders and change orders. Implemented scope is recorded in `docs/work-orders/WO-0001.md` through `docs/work-orders/WO-0011.md`.
+Not yet chosen. Until a license is added, all rights are reserved.

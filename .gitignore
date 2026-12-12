@@ -3,7 +3,7 @@ dist/
 release/
 test-results/
 playwright-report/
-screenshots/
+/screenshots/
 build/build-info.json
 graphify-out/
 .DS_Store
